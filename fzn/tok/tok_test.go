@@ -364,3 +364,73 @@ func TestToken_String(t *testing.T) {
 		}
 	}
 }
+
+func FuzzTokenize(f *testing.F) {
+	for _, tc := range testCases {
+		f.Add(tc.input)
+	}
+	f.Add("\xff")
+	f.Add("\"\\\\\"")
+	f.Add("var 1 .. 10: _x :: output_var = 1e-2;\nsolve minimize _x;")
+
+	f.Fuzz(func(t *testing.T, input string) {
+		var tz Tokenizer
+		tokens, err := tz.Tokenize(input)
+		if err != nil {
+			if tokens != nil {
+				t.Fatalf("Tokenize(%q): err=%v, want nil tokens, got %v", input, err, tokens)
+			}
+			return
+		}
+		if len(tokens) == 0 {
+			t.Fatalf("Tokenize(%q): got empty token slice with nil error", input)
+		}
+		last := tokens[len(tokens)-1]
+		if last != (Token{EOF, ""}) {
+			t.Fatalf("Tokenize(%q): last token = %v, want %v", input, last, Token{EOF, ""})
+		}
+		for i, tok := range tokens[:len(tokens)-1] {
+			if tok.Type == Error {
+				t.Fatalf("Tokenize(%q): unexpected Error token at index %d: %v", input, i, tok)
+			}
+			if tok.Type == EOF {
+				t.Fatalf("Tokenize(%q): premature EOF token at index %d: %v", input, i, tok)
+			}
+			if tok.Value == "" {
+				t.Fatalf("Tokenize(%q): empty value for non-EOF token at index %d: %v", input, i, tok)
+			}
+		}
+	})
+}
+
+const benchmarkInput = `
+% Sample FlatZinc model for benchmarking
+predicate fzn_all_different_int(array [int] of var int: x);
+int: n = 0x10;
+float: scale = 420E-1;
+array [1 .. 4] of int: weights = [1, -2, 0o7, 42];
+var 0 .. 100: _objective :: output_var;
+var 0.0 .. 1e5: y :: defines_var(y);
+var set of {1, 2, 3}: s;
+constraint int_lin_le(weights, [1, 2, 3, 4], _objective) :: domain;
+constraint fzn_all_different_int([_objective, 1]);
+solve :: int_search([_objective], first_fail, indomain_min, complete) minimize _objective;
+`
+
+func BenchmarkTokenize(b *testing.B) {
+	b.ReportAllocs()
+	b.SetBytes(int64(len(benchmarkInput)))
+
+	var tz Tokenizer
+	var n int
+	for i := 0; i < b.N; i++ {
+		tokens, err := tz.Tokenize(benchmarkInput)
+		if err != nil {
+			b.Fatalf("Tokenize failed: %v", err)
+		}
+		n += len(tokens)
+	}
+	if n == 0 {
+		b.Fatal("expected non-zero token count")
+	}
+}
