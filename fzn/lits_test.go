@@ -1,6 +1,8 @@
 package fzn
 
 import (
+	"math"
+	"strconv"
 	"testing"
 
 	"github.com/rhartert/gofzn/fzn/tok"
@@ -73,70 +75,189 @@ func TestParserInstruction_parseBoolLit(t *testing.T) {
 
 func TestParserInstruction_parseIntLit(t *testing.T) {
 	testCases := []struct {
+		desc    string
 		tokens  []tok.Token
 		want    int
 		wantErr bool
 	}{
 		{
+			desc:    "nil tokens",
 			tokens:  nil,
 			wantErr: true,
 		},
 		{
+			desc:    "empty tokens",
 			tokens:  []tok.Token{},
 			wantErr: true,
 		},
 		{
+			desc:    "EOF token",
 			tokens:  []tok.Token{{Type: tok.EOF}},
 			wantErr: true,
 		},
 		{
+			desc:    "EOI token",
 			tokens:  []tok.Token{{Type: tok.EOI}},
 			wantErr: true,
 		},
 		{
+			desc:    "wrong token type",
 			tokens:  []tok.Token{{Type: tok.BoolLit}},
 			wantErr: true,
 		},
 		{
+			desc:    "empty value",
 			tokens:  []tok.Token{{Type: tok.IntLit}},
 			wantErr: true,
 		},
 		{
+			desc:    "non-numeric",
 			tokens:  []tok.Token{{Type: tok.IntLit, Value: "foo"}},
 			wantErr: true,
 		},
 		{
+			desc:    "trailing letters",
 			tokens:  []tok.Token{{Type: tok.IntLit, Value: "42foo"}},
 			wantErr: true,
 		},
 		{
+			desc:    "bare minus",
+			tokens:  []tok.Token{{Type: tok.IntLit, Value: "-"}},
+			wantErr: true,
+		},
+		{
+			desc:    "double minus",
+			tokens:  []tok.Token{{Type: tok.IntLit, Value: "--1"}},
+			wantErr: true,
+		},
+		{
+			desc:    "leading plus",
+			tokens:  []tok.Token{{Type: tok.IntLit, Value: "+42"}},
+			wantErr: true,
+		},
+		{
+			desc:    "empty hex digits",
+			tokens:  []tok.Token{{Type: tok.IntLit, Value: "0x"}},
+			wantErr: true,
+		},
+		{
+			desc:    "empty negative octal digits",
+			tokens:  []tok.Token{{Type: tok.IntLit, Value: "-0o"}},
+			wantErr: true,
+		},
+		{
+			desc:    "sign after hex prefix",
+			tokens:  []tok.Token{{Type: tok.IntLit, Value: "0x-2A"}},
+			wantErr: true,
+		},
+		{
+			desc:    "sign after octal prefix",
+			tokens:  []tok.Token{{Type: tok.IntLit, Value: "0o+52"}},
+			wantErr: true,
+		},
+		{
+			desc:    "invalid octal digit",
+			tokens:  []tok.Token{{Type: tok.IntLit, Value: "0o8"}},
+			wantErr: true,
+		},
+		{
+			desc:    "underscore separator rejected",
+			tokens:  []tok.Token{{Type: tok.IntLit, Value: "1_000"}},
+			wantErr: true,
+		},
+		{
+			desc:    "positive overflow",
+			tokens:  []tok.Token{{Type: tok.IntLit, Value: "99999999999999999999999999999"}},
+			wantErr: true,
+		},
+		{
+			desc:    "negative overflow",
+			tokens:  []tok.Token{{Type: tok.IntLit, Value: "-99999999999999999999999999999"}},
+			wantErr: true,
+		},
+		{
+			desc:   "zero",
+			tokens: []tok.Token{{Type: tok.IntLit, Value: "0"}},
+			want:   0,
+		},
+		{
+			desc:   "negative zero",
+			tokens: []tok.Token{{Type: tok.IntLit, Value: "-0"}},
+			want:   0,
+		},
+		{
+			desc:   "decimal",
 			tokens: []tok.Token{{Type: tok.IntLit, Value: "42"}},
 			want:   42,
 		},
 		{
+			desc:   "negative decimal",
+			tokens: []tok.Token{{Type: tok.IntLit, Value: "-42"}},
+			want:   -42,
+		},
+		{
+			desc:   "leading zero decimal 012345",
+			tokens: []tok.Token{{Type: tok.IntLit, Value: "012345"}},
+			want:   12345,
+		},
+		{
+			desc:   "leading zero decimal 08",
+			tokens: []tok.Token{{Type: tok.IntLit, Value: "08"}},
+			want:   8,
+		},
+		{
+			desc:   "negative leading zero decimal -08",
+			tokens: []tok.Token{{Type: tok.IntLit, Value: "-08"}},
+			want:   -8,
+		},
+		{
+			desc:   "hexadecimal",
 			tokens: []tok.Token{{Type: tok.IntLit, Value: "0x2A"}},
 			want:   42,
 		},
 		{
+			desc:   "negative hexadecimal",
+			tokens: []tok.Token{{Type: tok.IntLit, Value: "-0x2A"}},
+			want:   -42,
+		},
+		{
+			desc:   "octal",
 			tokens: []tok.Token{{Type: tok.IntLit, Value: "0o52"}},
 			want:   42,
+		},
+		{
+			desc:   "negative octal",
+			tokens: []tok.Token{{Type: tok.IntLit, Value: "-0o52"}},
+			want:   -42,
+		},
+		{
+			desc:   "math.MinInt",
+			tokens: []tok.Token{{Type: tok.IntLit, Value: strconv.Itoa(math.MinInt)}},
+			want:   math.MinInt,
+		},
+		{
+			desc:   "math.MaxInt",
+			tokens: []tok.Token{{Type: tok.IntLit, Value: strconv.Itoa(math.MaxInt)}},
+			want:   math.MaxInt,
 		},
 	}
 
 	for _, tc := range testCases {
-		p := &parser{tokens: tc.tokens}
+		t.Run(tc.desc, func(t *testing.T) {
+			p := &parser{tokens: tc.tokens}
 
-		got, gotErr := parseIntLit(p)
+			got, gotErr := parseIntLit(p)
 
-		if tc.wantErr && gotErr == nil {
-			t.Errorf("parseIntLit: want error, got nil")
-		}
-		if !tc.wantErr && gotErr != nil {
-			t.Errorf("parseIntLit: want no error, got %s", gotErr)
-		}
-		if tc.want != got {
-			t.Errorf("parseIntLit: want %d, got %d", tc.want, got)
-		}
+			if tc.wantErr && gotErr == nil {
+				t.Errorf("parseIntLit: want error, got nil")
+			}
+			if !tc.wantErr && gotErr != nil {
+				t.Errorf("parseIntLit: want no error, got %s", gotErr)
+			}
+			if tc.want != got {
+				t.Errorf("parseIntLit: want %d, got %d", tc.want, got)
+			}
+		})
 	}
 }
 
