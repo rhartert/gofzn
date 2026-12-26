@@ -98,6 +98,19 @@ var testCases = []testCase{
 	{"0x1..45", []Token{{IntLit, "0x1"}, {Range, ".."}, {IntLit, "45"}}, false},
 	{"0o1..45", []Token{{IntLit, "0o1"}, {Range, ".."}, {IntLit, "45"}}, false},
 	{"1e5..2e5", []Token{{FloatLit, "1e5"}, {Range, ".."}, {FloatLit, "2e5"}}, false},
+	{"1 .. 5", []Token{{IntLit, "1"}, {Range, ".."}, {IntLit, "5"}}, false},
+	{"1 .. -2", []Token{{IntLit, "1"}, {Range, ".."}, {IntLit, "-2"}}, false},
+	{"-10 .. -2", []Token{{IntLit, "-10"}, {Range, ".."}, {IntLit, "-2"}}, false},
+	{"1.0 .. 2.5", []Token{{FloatLit, "1.0"}, {Range, ".."}, {FloatLit, "2.5"}}, false},
+	{"1..", []Token{{IntLit, "1"}, {Range, ".."}}, false},
+
+	// Annotations.
+	{"::foo", []Token{{AnnStart, "::"}, {Identifier, "foo"}}, false},
+	{":: foo", []Token{{AnnStart, "::"}, {Identifier, "foo"}}, false},
+	{":: 123", []Token{{AnnStart, "::"}, {IntLit, "123"}}, false},
+	{"::", []Token{{AnnStart, "::"}}, false},
+	{"::  ", []Token{{AnnStart, "::"}}, false},
+	{":: ::", []Token{{AnnStart, "::"}, {AnnStart, "::"}}, false},
 
 	// Supported keywords.
 	{"array", []Token{{Array, "array"}}, false},
