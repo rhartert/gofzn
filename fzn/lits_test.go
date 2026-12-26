@@ -264,53 +264,123 @@ func TestParserInstruction_parseIdentifier(t *testing.T) {
 
 func TestParserInstruction_parseStringLit(t *testing.T) {
 	testCases := []struct {
+		desc    string
 		tokens  []tok.Token
 		want    string
 		wantErr bool
 	}{
 		{
+			desc:    "nil tokens",
 			tokens:  nil,
 			wantErr: true,
 		},
 		{
+			desc:    "empty tokens",
 			tokens:  []tok.Token{},
 			wantErr: true,
 		},
 		{
+			desc:    "EOF token",
 			tokens:  []tok.Token{{Type: tok.EOF}},
 			wantErr: true,
 		},
 		{
+			desc:    "EOI token",
 			tokens:  []tok.Token{{Type: tok.EOI}},
 			wantErr: true,
 		},
 		{
+			desc:    "wrong token type",
 			tokens:  []tok.Token{{Type: tok.BoolLit}},
 			wantErr: true,
 		},
 		{
-			tokens: []tok.Token{{Type: tok.StringLit, Value: ""}},
+			desc:    "empty token value",
+			tokens:  []tok.Token{{Type: tok.StringLit, Value: ""}},
+			wantErr: true,
+		},
+		{
+			desc:    "unquoted string",
+			tokens:  []tok.Token{{Type: tok.StringLit, Value: "foobar42"}},
+			wantErr: true,
+		},
+		{
+			desc:    "single quote char",
+			tokens:  []tok.Token{{Type: tok.StringLit, Value: `"`}},
+			wantErr: true,
+		},
+		{
+			desc:    "missing closing quote",
+			tokens:  []tok.Token{{Type: tok.StringLit, Value: `"foobar`}},
+			wantErr: true,
+		},
+		{
+			desc:    "escaped closing quote",
+			tokens:  []tok.Token{{Type: tok.StringLit, Value: `"foobar\"`}},
+			wantErr: true,
+		},
+		{
+			desc:    "unescaped inner quote",
+			tokens:  []tok.Token{{Type: tok.StringLit, Value: `"foo"bar"`}},
+			wantErr: true,
+		},
+		{
+			desc:    "unknown escape sequence",
+			tokens:  []tok.Token{{Type: tok.StringLit, Value: `"foo\qbar"`}},
+			wantErr: true,
+		},
+		{
+			desc:    "raw newline in string",
+			tokens:  []tok.Token{{Type: tok.StringLit, Value: "\"foo\nbar\""}},
+			wantErr: true,
+		},
+		{
+			desc:   "empty quoted string",
+			tokens: []tok.Token{{Type: tok.StringLit, Value: `""`}},
 			want:   "",
 		},
 		{
-			tokens: []tok.Token{{Type: tok.StringLit, Value: "foobar42"}},
+			desc:   "simple string",
+			tokens: []tok.Token{{Type: tok.StringLit, Value: `"foobar42"`}},
 			want:   "foobar42",
+		},
+		{
+			desc:   "escaped quotes and backslashes",
+			tokens: []tok.Token{{Type: tok.StringLit, Value: `"a\"b\'c\\d"`}},
+			want:   "a\"b'c\\d",
+		},
+		{
+			desc:   "whitespace and control escapes",
+			tokens: []tok.Token{{Type: tok.StringLit, Value: `"a\nb\tc\rd\be\ff\vg\ah"`}},
+			want:   "a\nb\tc\rd\be\ff\vg\ah",
+		},
+		{
+			desc:   "trailing escaped backslash",
+			tokens: []tok.Token{{Type: tok.StringLit, Value: `"foo\\"`}},
+			want:   `foo\`,
+		},
+		{
+			desc:   "utf8 string",
+			tokens: []tok.Token{{Type: tok.StringLit, Value: `"héllo 世界"`}},
+			want:   "héllo 世界",
 		},
 	}
 
 	for _, tc := range testCases {
-		p := &parser{tokens: tc.tokens}
+		t.Run(tc.desc, func(t *testing.T) {
+			p := &parser{tokens: tc.tokens}
 
-		got, gotErr := parseStringLit(p)
+			got, gotErr := parseStringLit(p)
 
-		if tc.wantErr && gotErr == nil {
-			t.Errorf("parseStringLit: want error, got nil")
-		}
-		if !tc.wantErr && gotErr != nil {
-			t.Errorf("parseStringLit: want no error, got %s", gotErr)
-		}
-		if tc.want != got {
-			t.Errorf("parseStringLit: want %s, got %s", tc.want, got)
-		}
+			if tc.wantErr && gotErr == nil {
+				t.Errorf("parseStringLit: want error, got nil")
+			}
+			if !tc.wantErr && gotErr != nil {
+				t.Errorf("parseStringLit: want no error, got %s", gotErr)
+			}
+			if tc.want != got {
+				t.Errorf("parseStringLit: want %q, got %q", tc.want, got)
+			}
+		})
 	}
 }

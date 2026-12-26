@@ -96,7 +96,7 @@ func parseAnnParam(p *parser) (*AnnParam, error) {
 		return &AnnParam{VarID: &id}, nil
 	case isStringLit(p):
 		sl, err := parseStringLit(p)
-		if err == nil {
+		if err != nil {
 			return nil, err
 		}
 		return &AnnParam{StringLit: &sl}, nil

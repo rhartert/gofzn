@@ -210,6 +210,171 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 				},
 			},
 		},
+		{
+			desc: "valid string-literal annotation mzn_path",
+			tokens: []tok.Token{
+				{Type: tok.Identifier, Value: "mzn_path"},
+				{Type: tok.TupleStart, Value: "("},
+				{Type: tok.StringLit, Value: `"foo/bar"`},
+				{Type: tok.TupleEnd, Value: ")"},
+			},
+			want: Annotation{
+				Identifier: "mzn_path",
+				Parameters: [][]AnnParam{
+					{{StringLit: ptr.Of("foo/bar")}},
+				},
+			},
+		},
+		{
+			desc: "valid string-literal annotation with escapes",
+			tokens: []tok.Token{
+				{Type: tok.Identifier, Value: "mzn_path"},
+				{Type: tok.TupleStart, Value: "("},
+				{Type: tok.StringLit, Value: `"a/b\"c\\d\ne"`},
+				{Type: tok.TupleEnd, Value: ")"},
+			},
+			want: Annotation{
+				Identifier: "mzn_path",
+				Parameters: [][]AnnParam{
+					{{StringLit: ptr.Of("a/b\"c\\d\ne")}},
+				},
+			},
+		},
+		{
+			desc: "valid array annotation parameter output_array",
+			tokens: []tok.Token{
+				{Type: tok.Identifier, Value: "output_array"},
+				{Type: tok.TupleStart, Value: "("},
+				{Type: tok.ArrayStart, Value: "["},
+				{Type: tok.IntLit, Value: "1"},
+				{Type: tok.Range, Value: ".."},
+				{Type: tok.IntLit, Value: "3"},
+				{Type: tok.Comma, Value: ","},
+				{Type: tok.IntLit, Value: "1"},
+				{Type: tok.Range, Value: ".."},
+				{Type: tok.IntLit, Value: "4"},
+				{Type: tok.ArrayEnd, Value: "]"},
+				{Type: tok.TupleEnd, Value: ")"},
+			},
+			want: Annotation{
+				Identifier: "output_array",
+				Parameters: [][]AnnParam{
+					{
+						{Literal: &Literal{SetInt: &SetIntLit{Values: [][]int{{1, 3}}}}},
+						{Literal: &Literal{SetInt: &SetIntLit{Values: [][]int{{1, 4}}}}},
+					},
+				},
+			},
+		},
+		{
+			desc: "valid nested seq_search with array annotation parameters",
+			tokens: []tok.Token{
+				{Type: tok.Identifier, Value: "seq_search"},
+				{Type: tok.TupleStart, Value: "("},
+				{Type: tok.ArrayStart, Value: "["},
+				{Type: tok.Identifier, Value: "int_search"},
+				{Type: tok.TupleStart, Value: "("},
+				{Type: tok.ArrayStart, Value: "["},
+				{Type: tok.Identifier, Value: "x"},
+				{Type: tok.Comma, Value: ","},
+				{Type: tok.Identifier, Value: "y"},
+				{Type: tok.ArrayEnd, Value: "]"},
+				{Type: tok.Comma, Value: ","},
+				{Type: tok.Identifier, Value: "first_fail"},
+				{Type: tok.Comma, Value: ","},
+				{Type: tok.Identifier, Value: "indomain_min"},
+				{Type: tok.TupleEnd, Value: ")"},
+				{Type: tok.ArrayEnd, Value: "]"},
+				{Type: tok.TupleEnd, Value: ")"},
+			},
+			want: Annotation{
+				Identifier: "seq_search",
+				Parameters: [][]AnnParam{
+					{{Annotation: &Annotation{
+						Identifier: "int_search",
+						Parameters: [][]AnnParam{
+							{{VarID: ptr.Of("x")}, {VarID: ptr.Of("y")}},
+							{{VarID: ptr.Of("first_fail")}},
+							{{VarID: ptr.Of("indomain_min")}},
+						},
+					}}},
+				},
+			},
+		},
+		{
+			desc: "valid empty array annotation parameter",
+			tokens: []tok.Token{
+				{Type: tok.Identifier, Value: "foo"},
+				{Type: tok.TupleStart, Value: "("},
+				{Type: tok.ArrayStart, Value: "["},
+				{Type: tok.ArrayEnd, Value: "]"},
+				{Type: tok.TupleEnd, Value: ")"},
+			},
+			want: Annotation{
+				Identifier: "foo",
+				Parameters: [][]AnnParam{
+					{},
+				},
+			},
+		},
+		{
+			desc: "invalid string literal in annotation",
+			tokens: []tok.Token{
+				{Type: tok.Identifier, Value: "mzn_path"},
+				{Type: tok.TupleStart, Value: "("},
+				{Type: tok.StringLit, Value: "unquoted"},
+				{Type: tok.TupleEnd, Value: ")"},
+			},
+			wantErr: true,
+		},
+		{
+			desc: "missing comma between annotation parameters",
+			tokens: []tok.Token{
+				{Type: tok.Identifier, Value: "foo"},
+				{Type: tok.TupleStart, Value: "("},
+				{Type: tok.IntLit, Value: "1"},
+				{Type: tok.IntLit, Value: "2"},
+				{Type: tok.TupleEnd, Value: ")"},
+			},
+			wantErr: true,
+		},
+		{
+			desc: "missing comma inside array annotation parameter",
+			tokens: []tok.Token{
+				{Type: tok.Identifier, Value: "foo"},
+				{Type: tok.TupleStart, Value: "("},
+				{Type: tok.ArrayStart, Value: "["},
+				{Type: tok.IntLit, Value: "1"},
+				{Type: tok.IntLit, Value: "2"},
+				{Type: tok.ArrayEnd, Value: "]"},
+				{Type: tok.TupleEnd, Value: ")"},
+			},
+			wantErr: true,
+		},
+		{
+			desc: "unclosed array annotation parameter",
+			tokens: []tok.Token{
+				{Type: tok.Identifier, Value: "foo"},
+				{Type: tok.TupleStart, Value: "("},
+				{Type: tok.ArrayStart, Value: "["},
+				{Type: tok.IntLit, Value: "1"},
+				{Type: tok.TupleEnd, Value: ")"},
+			},
+			wantErr: true,
+		},
+		{
+			desc: "invalid nested annotation parameter",
+			tokens: []tok.Token{
+				{Type: tok.Identifier, Value: "foo"},
+				{Type: tok.TupleStart, Value: "("},
+				{Type: tok.Identifier, Value: "bar"},
+				{Type: tok.TupleStart, Value: "("},
+				{Type: tok.Comma, Value: ","},
+				{Type: tok.TupleEnd, Value: ")"},
+				{Type: tok.TupleEnd, Value: ")"},
+			},
+			wantErr: true,
+		},
 	}
 
 	for _, tc := range testCases {
@@ -229,4 +394,85 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestParse_annotations(t *testing.T) {
+	testParse(t, []testCase{
+		{
+			input: `var int: x :: mzn_path("foo/bar");`,
+			want: instruction{
+				VarDeclaration: &VarDeclaration{
+					Identifier: "x",
+					Variable:   Variable{Type: VarTypeIntRange},
+					Annotations: []Annotation{
+						{
+							Identifier: "mzn_path",
+							Parameters: [][]AnnParam{
+								{{StringLit: ptr.Of("foo/bar")}},
+							},
+						},
+					},
+				},
+			},
+		},
+		{
+			input: `array [1..12] of var int: x :: output_array([1..3, 1..4]);`,
+			want: instruction{
+				VarDeclaration: &VarDeclaration{
+					Identifier: "x",
+					Variable:   Variable{Type: VarTypeIntRange},
+					Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 12}},
+					Annotations: []Annotation{
+						{
+							Identifier: "output_array",
+							Parameters: [][]AnnParam{
+								{
+									{Literal: &Literal{SetInt: &SetIntLit{Values: [][]int{{1, 3}}}}},
+									{Literal: &Literal{SetInt: &SetIntLit{Values: [][]int{{1, 4}}}}},
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+		{
+			input: `solve :: seq_search([int_search([x, y], first_fail, indomain_min)]) satisfy;`,
+			want: instruction{
+				SolveGoal: &SolveGoal{
+					SolveMethod: SolveMethodSatisfy,
+					Annotations: []Annotation{
+						{
+							Identifier: "seq_search",
+							Parameters: [][]AnnParam{
+								{{Annotation: &Annotation{
+									Identifier: "int_search",
+									Parameters: [][]AnnParam{
+										{{VarID: ptr.Of("x")}, {VarID: ptr.Of("y")}},
+										{{VarID: ptr.Of("first_fail")}},
+										{{VarID: ptr.Of("indomain_min")}},
+									},
+								}}},
+							},
+						},
+					},
+				},
+			},
+		},
+		{
+			input: `var int: x :: foo([]);`,
+			want: instruction{
+				VarDeclaration: &VarDeclaration{
+					Identifier: "x",
+					Variable:   Variable{Type: VarTypeIntRange},
+					Annotations: []Annotation{
+						{
+							Identifier: "foo",
+							Parameters: [][]AnnParam{{}},
+						},
+					},
+				},
+			},
+		},
+	})
 }
