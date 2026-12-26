@@ -2,6 +2,7 @@ package fzn
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/rhartert/gofzn/fzn/tok"
 )
@@ -30,7 +31,8 @@ func isSetIntLit(p *parser) bool {
 	case tok.IntLit:
 		return p.lookAhead(1).Type == tok.Range
 	case tok.SetStart:
-		return p.lookAhead(1).Type == tok.IntLit
+		next := p.lookAhead(1).Type
+		return next == tok.IntLit || next == tok.SetEnd
 	default:
 		return false
 	}
@@ -64,7 +66,7 @@ func parseSetIntLit(p *parser) (SetIntLit, error) {
 		}
 	}
 
-	return SetIntLit{Values: toSetRanges(values)}, nil
+	return SetIntLit{Values: toIntSetRanges(values)}, nil
 }
 
 func isSetFloatLit(p *parser) bool {
@@ -72,7 +74,8 @@ func isSetFloatLit(p *parser) bool {
 	case tok.FloatLit:
 		return p.lookAhead(1).Type == tok.Range
 	case tok.SetStart:
-		return p.lookAhead(1).Type == tok.FloatLit
+		next := p.lookAhead(1).Type
+		return next == tok.FloatLit || next == tok.SetEnd
 	default:
 		return false
 	}
@@ -81,7 +84,7 @@ func isSetFloatLit(p *parser) bool {
 // parseSetFloatLit parses a set of float64 either represented as a range or
 // a list of values.
 func parseSetFloatLit(p *parser) (SetFloatLit, error) {
-	if p.lookAhead(0).Type == tok.IntLit {
+	if p.lookAhead(0).Type == tok.FloatLit {
 		r, err := parseFloatRange(p)
 		if err != nil {
 			return SetFloatLit{}, err
@@ -106,25 +109,47 @@ func parseSetFloatLit(p *parser) (SetFloatLit, error) {
 		}
 	}
 
-	return SetFloatLit{Values: toSetRanges(values)}, nil
+	return SetFloatLit{Values: toFloatSetRanges(values)}, nil
 }
 
-func toSetRanges[T float64 | int](values []T) [][]T {
+func toIntSetRanges(values []int) [][]int {
 	if len(values) == 0 {
-		return [][]T{}
+		return [][]int{}
 	}
 
-	ranges := make([][]T, 0, 8)
+	slices.Sort(values)
+
+	ranges := make([][]int, 0, len(values))
 	start := values[0]
 	last := start
 
 	for _, v := range values[1:] {
+		if v == last {
+			continue
+		}
 		if v != last+1 {
-			ranges = append(ranges, []T{start, last})
+			ranges = append(ranges, []int{start, last})
 			start = v
 		}
 		last = v
 	}
-	ranges = append(ranges, []T{start, last})
+	ranges = append(ranges, []int{start, last})
+	return ranges
+}
+
+func toFloatSetRanges(values []float64) [][]float64 {
+	if len(values) == 0 {
+		return [][]float64{}
+	}
+
+	slices.Sort(values)
+
+	ranges := make([][]float64, 0, len(values))
+	for i, v := range values {
+		if i > 0 && v == values[i-1] {
+			continue
+		}
+		ranges = append(ranges, []float64{v, v})
+	}
 	return ranges
 }
