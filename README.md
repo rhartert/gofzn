@@ -3,6 +3,7 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/rhartert/gofzn.svg)](https://pkg.go.dev/github.com/rhartert/gofzn)
 [![Go Report Card](https://goreportcard.com/badge/github.com/rhartert/gofzn)](https://goreportcard.com/report/github.com/rhartert/gofzn)
 [![Tests](https://github.com/rhartert/gofzn/actions/workflows/test.yml/badge.svg)](https://github.com/rhartert/gofzn/actions/workflows/test.yml)
+[![Lint](https://github.com/rhartert/gofzn/actions/workflows/lint.yml/badge.svg)](https://github.com/rhartert/gofzn/actions/workflows/lint.yml)
 
 GoFZN is a parser for FlatZinc models written in Go. The goal of this project is 
 to foster the development of new constraint solvers in Go by providing 
@@ -24,7 +25,7 @@ the language constraint solvers use to read and process these models.
 
 ### Reading a FlatZinc Model
 
-The easiest way to use GoFZN is to use the `fzm.ParseModel` function to read a 
+The easiest way to use GoFZN is to use the `fzn.ParseModel` function to read a 
 `fzn.Model` struct from a reader (e.g. a file descriptor).
 
 ```go
@@ -56,10 +57,10 @@ func main() {
 
 Note that GoFZN only takes care of verifying that components in the `fzn.Model` 
 are *syntactically* correct. For example, the following variable declaration 
-will be parsed succesfully despite having an inconsistent domain.
+will be parsed successfully despite having an inconsistent domain.
 
 ```
-var 10..0: X; // domain is inconsistent
+var 10..0: X; % domain is inconsistent
 ```
 
 ### Interfacing Directly with a Solver
