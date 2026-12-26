@@ -3,15 +3,19 @@
 package tok
 
 import (
+	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 )
 
-const eof = rune(0)
+const eof = rune(-1)
 
 //go:generate stringer -type=Type
+
+// Type identifies the lexical category of a FlatZinc token.
 type Type int
 
 const (
@@ -50,6 +54,7 @@ const (
 	Var
 )
 
+// Token represents a single FlatZinc lexical token with its Type and raw source Value.
 type Token struct {
 	Type  Type
 	Value string
@@ -59,6 +64,8 @@ func (t Token) String() string {
 	return fmt.Sprintf("Token{%s %q}", t.Type, t.Value)
 }
 
+// Tokenizer scans FlatZinc source text into a sequence of lexical tokens.
+// A Tokenizer instance can be reused across multiple calls to Tokenize.
 type Tokenizer struct {
 	input  string  // the string being tokenized
 	start  int     // start position of the token being parsed
@@ -79,9 +86,9 @@ func (t *Tokenizer) Tokenize(input string) ([]Token, error) {
 	// If a parsing error occurred, the last token will be an Error token with
 	// the error message as value.
 	if last := len(t.tokens) - 1; last >= 0 && t.tokens[last].Type == Error {
-		return nil, fmt.Errorf(t.tokens[last].Value)
+		return nil, errors.New(t.tokens[last].Value)
 	}
-	return t.tokens, nil
+	return slices.Clone(t.tokens), nil
 }
 
 // errorf returns an error token and terminates the tokenization by passing
@@ -177,10 +184,10 @@ func tokenizeAnything(t *Tokenizer) stateFn {
 		}
 
 		switch {
-		case unicode.IsLetter(r):
+		case isASCIILetter(r) || r == '_':
 			t.backup()
 			return tokenizeIdentifierOrKeyword
-		case unicode.IsNumber(r) || r == '-':
+		case isASCIIDigit(r) || r == '-':
 			t.backup()
 			return tokenizeNumber
 		}
@@ -194,6 +201,14 @@ func tokenizeAnything(t *Tokenizer) stateFn {
 
 	t.emit(EOF) // cleanly indicate the end of the input
 	return nil  // stops the state machine
+}
+
+func isASCIILetter(r rune) bool {
+	return (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')
+}
+
+func isASCIIDigit(r rune) bool {
+	return r >= '0' && r <= '9'
 }
 
 func tokenTypeFromRune(r rune) Type {
@@ -241,19 +256,18 @@ func tokenizeComment(t *Tokenizer) stateFn {
 	}
 }
 
-// tokenizeAnnotation parses a AnnStart token.
+// tokenizeAnnotation parses an AnnStart token.
 func tokenizeAnnotation(t *Tokenizer) stateFn {
 	t.pos += len("::")
 	t.emit(AnnStart)
-	t.trim() // remove optional spaces before identifier
-	return tokenizeIdentifierOrKeyword
+	return tokenizeAnything
 }
 
 // tokenizeRange parses a Range token.
 func tokenizeRange(t *Tokenizer) stateFn {
 	t.pos += len("..")
 	t.emit(Range)
-	return tokenizeNumber
+	return tokenizeAnything
 }
 
 // tokenizeString parses a String token.
@@ -337,17 +351,20 @@ var keywords = map[string]Type{
 	"xor":        Error,
 }
 
-// tokenizeIdentifierOrKeyword parses either a tIdentifier token or one of the
+// tokenizeIdentifierOrKeyword parses either an Identifier token or one of the
 // reserved keyword tokens defined in keywords.
 func tokenizeIdentifierOrKeyword(t *Tokenizer) stateFn {
 	r := t.next()
-	for unicode.IsLetter(r) || unicode.IsNumber(r) || r == '_' {
+	for isASCIILetter(r) || isASCIIDigit(r) || r == '_' {
 		r = t.next()
 	}
 	t.backup()
 
 	s := t.input[t.start:t.pos]
 	if tt, ok := keywords[s]; ok {
+		if tt == Error {
+			return t.errorf("reserved keyword %q is not supported in FlatZinc", s)
+		}
 		t.emit(tt) // the identifier is a reserved keyword
 	} else {
 		t.emit(Identifier)
@@ -377,12 +394,12 @@ func tokenizeNumber(t *Tokenizer) stateFn {
 	t.accept("-")
 
 	r := t.next()
-	if !unicode.IsNumber(r) {
+	if !isASCIIDigit(r) {
 		return t.errorf("invalid number")
 	}
 
 	// Parsing FlatZinc numbers requires either a two-runes look ahead or
-	// bactkracking (see "0x" or "1.2Ea"). The function relies on lastOK to
+	// backtracking (see "0x" or "1.2Ea"). The function relies on lastOK to
 	// keep track of the last rune at which the current run was a valid number.
 	// This enables easy backtracking by resetting the t.pos to lastOK.
 	lastOK := t.pos
@@ -399,45 +416,52 @@ func tokenizeNumber(t *Tokenizer) stateFn {
 
 	// Verify that there is at least one digit after 'x' or 'o' for
 	// hexadecimal and octal numbers. If not, this means that the number
-	// stopped before reaching 'x' or 'o'.
-	if digits != digitsDecimal && !t.accept(digits) {
-		goto backtrackEmitInt
-	}
-
-	t.acceptRun(digits)
-
-	// This point marks the end of IntLit. The rest of the function attempts
-	// to keep parsing the stream of runes to build a FloatInt. If it fails,
-	// it backtracks and emits an IntLit.
-	lastOK = t.pos
-
-	if !t.accept(".") {
-		goto backtrackEmitInt
-	}
-	if digits != digitsDecimal { // FloatLit only contains decimal numbers
-		goto backtrackEmitInt
-	}
-	if !t.accept(digitsDecimal) {
-		goto backtrackEmitInt
+	// stopped before reaching 'x' or 'o'. FloatLit only contains decimal
+	// numbers, so hex and octal literals always emit IntLit.
+	if digits != digitsDecimal {
+		if !t.accept(digits) {
+			t.pos = lastOK
+			t.emit(IntLit)
+			return tokenizeAnything
+		}
+		t.acceptRun(digits)
+		t.emit(IntLit)
+		return tokenizeAnything
 	}
 
 	t.acceptRun(digitsDecimal)
-	lastOK = t.pos // first valid float
+
+	// This point marks the end of IntLit. The rest of the function attempts
+	// to keep parsing the stream of runes to build a FloatLit. If it fails,
+	// it backtracks and emits an IntLit.
+	lastOK = t.pos
+
+	isFloat := false
+	if t.accept(".") {
+		if !t.accept(digitsDecimal) {
+			t.pos = lastOK
+			t.emit(IntLit)
+			return tokenizeAnything
+		}
+		t.acceptRun(digitsDecimal)
+		lastOK = t.pos
+		isFloat = true
+	}
 
 	if t.accept("eE") {
 		t.accept("-+")
 		if t.accept(digitsDecimal) {
 			t.acceptRun(digitsDecimal)
+			isFloat = true
 		} else {
 			t.pos = lastOK // missing digit after exponent
 		}
 	}
 
-	t.emit(FloatLit)
-	return tokenizeAnything
-
-backtrackEmitInt:
-	t.pos = lastOK
-	t.emit(IntLit)
+	if isFloat {
+		t.emit(FloatLit)
+	} else {
+		t.emit(IntLit)
+	}
 	return tokenizeAnything
 }

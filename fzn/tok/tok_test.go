@@ -28,6 +28,8 @@ var testCases = []testCase{
 	{"0x123abc45def", []Token{{IntLit, "0x123abc45def"}}, false},
 	{"0x123ABC45DEF", []Token{{IntLit, "0x123ABC45DEF"}}, false},
 	{"0x123AbC45dEf", []Token{{IntLit, "0x123AbC45dEf"}}, false},
+	{"0x1e5", []Token{{IntLit, "0x1e5"}}, false},
+	{"-0x1E5", []Token{{IntLit, "-0x1E5"}}, false},
 
 	// Valid Octal IntLit.
 	{"0o0", []Token{{IntLit, "0o0"}}, false},
@@ -52,20 +54,40 @@ var testCases = []testCase{
 	{"-12.34E5", []Token{{FloatLit, "-12.34E5"}}, false},
 	{"12.34E-5", []Token{{FloatLit, "12.34E-5"}}, false},
 	{"12.34E+5", []Token{{FloatLit, "12.34E+5"}}, false},
+	{"0e0", []Token{{FloatLit, "0e0"}}, false},
+	{"-0e0", []Token{{FloatLit, "-0e0"}}, false},
+	{"1e5", []Token{{FloatLit, "1e5"}}, false},
+	{"-1e5", []Token{{FloatLit, "-1e5"}}, false},
+	{"1e+5", []Token{{FloatLit, "1e+5"}}, false},
+	{"1e-5", []Token{{FloatLit, "1e-5"}}, false},
+	{"-2E+3", []Token{{FloatLit, "-2E+3"}}, false},
+	{"420E-1", []Token{{FloatLit, "420E-1"}}, false},
+	{"1E5", []Token{{FloatLit, "1E5"}}, false},
 
 	// Partial numbers.
+	{"01234_5", []Token{{IntLit, "01234"}, {Identifier, "_5"}}, false},
 	{"1x2345", []Token{{IntLit, "1"}, {Identifier, "x2345"}}, false},
 	{"0x", []Token{{IntLit, "0"}, {Identifier, "x"}}, false},
 	{"0o", []Token{{IntLit, "0"}, {Identifier, "o"}}, false},
+	{"0o7e5", []Token{{IntLit, "0o7"}, {Identifier, "e5"}}, false},
+	{"1e", []Token{{IntLit, "1"}, {Identifier, "e"}}, false},
+	{"1E", []Token{{IntLit, "1"}, {Identifier, "E"}}, false},
 	{"1.2e", []Token{{FloatLit, "1.2"}, {Identifier, "e"}}, false},
+	{"1.2Ea", []Token{{FloatLit, "1.2"}, {Identifier, "Ea"}}, false},
 
 	// Invalid numbers.
-	{"01234_5", nil, true},
 	{"0123+45", nil, true},
 	{"+1", nil, true},
 	{"-", nil, true},
 	{"0.", nil, true},
 	{"0xaF.2", nil, true},
+	{"0x1e+5", nil, true},
+	{"1.e5", nil, true},
+	{"1e+", nil, true},
+	{"1e-", nil, true},
+	{"1E+", nil, true},
+	{"1E-", nil, true},
+	{"1e--5", nil, true},
 	{"1.2e-", nil, true},
 	{"1.2e+", nil, true},
 	{"1.2.3", nil, true},
@@ -75,6 +97,20 @@ var testCases = []testCase{
 	{"123..45", []Token{{IntLit, "123"}, {Range, ".."}, {IntLit, "45"}}, false},
 	{"0x1..45", []Token{{IntLit, "0x1"}, {Range, ".."}, {IntLit, "45"}}, false},
 	{"0o1..45", []Token{{IntLit, "0o1"}, {Range, ".."}, {IntLit, "45"}}, false},
+	{"1e5..2e5", []Token{{FloatLit, "1e5"}, {Range, ".."}, {FloatLit, "2e5"}}, false},
+	{"1 .. 5", []Token{{IntLit, "1"}, {Range, ".."}, {IntLit, "5"}}, false},
+	{"1 .. -2", []Token{{IntLit, "1"}, {Range, ".."}, {IntLit, "-2"}}, false},
+	{"-10 .. -2", []Token{{IntLit, "-10"}, {Range, ".."}, {IntLit, "-2"}}, false},
+	{"1.0 .. 2.5", []Token{{FloatLit, "1.0"}, {Range, ".."}, {FloatLit, "2.5"}}, false},
+	{"1..", []Token{{IntLit, "1"}, {Range, ".."}}, false},
+
+	// Annotations.
+	{"::foo", []Token{{AnnStart, "::"}, {Identifier, "foo"}}, false},
+	{":: foo", []Token{{AnnStart, "::"}, {Identifier, "foo"}}, false},
+	{":: 123", []Token{{AnnStart, "::"}, {IntLit, "123"}}, false},
+	{"::", []Token{{AnnStart, "::"}}, false},
+	{"::  ", []Token{{AnnStart, "::"}}, false},
+	{":: ::", []Token{{AnnStart, "::"}, {AnnStart, "::"}}, false},
 
 	// Supported keywords.
 	{"array", []Token{{Array, "array"}}, false},
@@ -94,41 +130,60 @@ var testCases = []testCase{
 	{"var", []Token{{Var, "var"}}, false},
 
 	// Unsupported keywords.
-	{"ann", []Token{{Error, "ann"}}, false},
-	{"annotation", []Token{{Error, "annotation"}}, false},
-	{"any", []Token{{Error, "any"}}, false},
-	{"case", []Token{{Error, "case"}}, false},
-	{"diff", []Token{{Error, "diff"}}, false},
-	{"div", []Token{{Error, "div"}}, false},
-	{"else", []Token{{Error, "else"}}, false},
-	{"elseif", []Token{{Error, "elseif"}}, false},
-	{"endif", []Token{{Error, "endif"}}, false},
-	{"enum", []Token{{Error, "enum"}}, false},
-	{"function", []Token{{Error, "function"}}, false},
-	{"if", []Token{{Error, "if"}}, false},
-	{"in", []Token{{Error, "in"}}, false},
-	{"include", []Token{{Error, "include"}}, false},
-	{"intersect", []Token{{Error, "intersect"}}, false},
-	{"let", []Token{{Error, "let"}}, false},
-	{"list", []Token{{Error, "list"}}, false},
-	{"mod", []Token{{Error, "mod"}}, false},
-	{"not", []Token{{Error, "not"}}, false},
-	{"op", []Token{{Error, "op"}}, false},
-	{"opt", []Token{{Error, "opt"}}, false},
-	{"output", []Token{{Error, "output"}}, false},
-	{"par", []Token{{Error, "par"}}, false},
-	{"record", []Token{{Error, "record"}}, false},
-	{"string", []Token{{Error, "string"}}, false},
-	{"subset", []Token{{Error, "subset"}}, false},
-	{"superset", []Token{{Error, "superset"}}, false},
-	{"symdiff", []Token{{Error, "symdiff"}}, false},
-	{"test", []Token{{Error, "test"}}, false},
-	{"then", []Token{{Error, "then"}}, false},
-	{"tuple", []Token{{Error, "tuple"}}, false},
-	{"type", []Token{{Error, "type"}}, false},
-	{"union", []Token{{Error, "union"}}, false},
-	{"where", []Token{{Error, "where"}}, false},
-	{"xor", []Token{{Error, "xor"}}, false},
+	{"ann", nil, true},
+	{"annotation", nil, true},
+	{"any", nil, true},
+	{"case", nil, true},
+	{"diff", nil, true},
+	{"div", nil, true},
+	{"else", nil, true},
+	{"elseif", nil, true},
+	{"endif", nil, true},
+	{"enum", nil, true},
+	{"function", nil, true},
+	{"if", nil, true},
+	{"in", nil, true},
+	{"include", nil, true},
+	{"intersect", nil, true},
+	{"let", nil, true},
+	{"list", nil, true},
+	{"mod", nil, true},
+	{"not", nil, true},
+	{"op", nil, true},
+	{"opt", nil, true},
+	{"output", nil, true},
+	{"par", nil, true},
+	{"record", nil, true},
+	{"string", nil, true},
+	{"subset", nil, true},
+	{"superset", nil, true},
+	{"symdiff", nil, true},
+	{"test", nil, true},
+	{"then", nil, true},
+	{"tuple", nil, true},
+	{"type", nil, true},
+	{"union", nil, true},
+	{"where", nil, true},
+	{"xor", nil, true},
+	{"var int: if = 1;", nil, true},
+
+	// Identifiers.
+	{"_", []Token{{Identifier, "_"}}, false},
+	{"_foo", []Token{{Identifier, "_foo"}}, false},
+	{"_objective", []Token{{Identifier, "_objective"}}, false},
+	{"_123", []Token{{Identifier, "_123"}}, false},
+	{"__a_b_0", []Token{{Identifier, "__a_b_0"}}, false},
+	{"var int: _objective;", []Token{{Var, "var"}, {IntType, "int"}, {Colon, ":"}, {Identifier, "_objective"}, {EOI, ";"}}, false},
+
+	// Non-ASCII letters and digits are rejected outside strings and comments.
+	{"é", nil, true},
+	{"fooé", nil, true},
+	{"_é", nil, true},
+	{"αβγ", nil, true},
+	{"²", nil, true},
+	{"٣", nil, true},
+	{"-٣", nil, true},
+	{"1٣", nil, true},
 
 	// Strings.
 	{`""`, []Token{{StringLit, `""`}}, false},
@@ -136,6 +191,7 @@ var testCases = []testCase{
 	{`"foo bar"`, []Token{{StringLit, `"foo bar"`}}, false},
 	{`"foo" "bar"`, []Token{{StringLit, `"foo"`}, {StringLit, `"bar"`}}, false},
 	{`"foo\" \\"`, []Token{{StringLit, `"foo\" \\"`}}, false},
+	{`"café ² ٣"`, []Token{{StringLit, `"café ² ٣"`}}, false},
 
 	// Invalid strings.
 	{`"`, nil, true},
@@ -165,6 +221,18 @@ var testCases = []testCase{
 		input: "%% comment 1\n%% comment 2",
 		want:  []Token{{Comment, "%% comment 1"}, {Comment, "%% comment 2"}},
 	},
+	{
+		input: "% café ² ٣",
+		want:  []Token{{Comment, "% café ² ٣"}},
+	},
+
+	// Empty and whitespace-only inputs.
+	{"", nil, false},
+	{"   \t\n  ", nil, false},
+
+	// NUL bytes must not be mistaken for EOF.
+	{"\x00", nil, true},
+	{"a\x00b", nil, true},
 
 	// Sample instructions.
 	{
@@ -209,6 +277,64 @@ func TestTokenizer_Tokenize(t *testing.T) {
 	}
 }
 
+func TestTokenizer_TokenizeNoAliasing(t *testing.T) {
+	var tz Tokenizer
+
+	first, err := tz.Tokenize("var int: x = 1;")
+	if err != nil {
+		t.Fatalf("first Tokenize unexpected error: %v", err)
+	}
+	wantFirst := []Token{
+		{Var, "var"},
+		{IntType, "int"},
+		{Colon, ":"},
+		{Identifier, "x"},
+		{Assign, "="},
+		{IntLit, "1"},
+		{EOI, ";"},
+		{EOF, ""},
+	}
+
+	// Second call reuses the same Tokenizer and must not overwrite first.
+	second, err := tz.Tokenize("solve satisfy;")
+	if err != nil {
+		t.Fatalf("second Tokenize unexpected error: %v", err)
+	}
+	wantSecond := []Token{
+		{Solve, "solve"},
+		{Satisfy, "satisfy"},
+		{EOI, ";"},
+		{EOF, ""},
+	}
+
+	// An error call must not corrupt previously returned slices either.
+	if _, err := tz.Tokenize("if"); err == nil {
+		t.Fatalf("third Tokenize: want error, got nil")
+	}
+
+	// A subsequent valid call after an error must succeed and stay isolated.
+	third, err := tz.Tokenize("1 .. 5")
+	if err != nil {
+		t.Fatalf("fourth Tokenize unexpected error: %v", err)
+	}
+	wantThird := []Token{
+		{IntLit, "1"},
+		{Range, ".."},
+		{IntLit, "5"},
+		{EOF, ""},
+	}
+
+	if diff := cmp.Diff(wantFirst, first); diff != "" {
+		t.Errorf("first slice mutated after reuse (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(wantSecond, second); diff != "" {
+		t.Errorf("second slice mutated after reuse (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(wantThird, third); diff != "" {
+		t.Errorf("third slice mismatch (-want +got):\n%s", diff)
+	}
+}
+
 func TestToken_String(t *testing.T) {
 	testCases := []struct {
 		token Token
@@ -236,5 +362,75 @@ func TestToken_String(t *testing.T) {
 		if got := tc.token.String(); got != tc.want {
 			t.Errorf("(%#v).String(): want %q, got %q", tc.token, tc.want, got)
 		}
+	}
+}
+
+func FuzzTokenize(f *testing.F) {
+	for _, tc := range testCases {
+		f.Add(tc.input)
+	}
+	f.Add("\xff")
+	f.Add("\"\\\\\"")
+	f.Add("var 1 .. 10: _x :: output_var = 1e-2;\nsolve minimize _x;")
+
+	f.Fuzz(func(t *testing.T, input string) {
+		var tz Tokenizer
+		tokens, err := tz.Tokenize(input)
+		if err != nil {
+			if tokens != nil {
+				t.Fatalf("Tokenize(%q): err=%v, want nil tokens, got %v", input, err, tokens)
+			}
+			return
+		}
+		if len(tokens) == 0 {
+			t.Fatalf("Tokenize(%q): got empty token slice with nil error", input)
+		}
+		last := tokens[len(tokens)-1]
+		if last != (Token{EOF, ""}) {
+			t.Fatalf("Tokenize(%q): last token = %v, want %v", input, last, Token{EOF, ""})
+		}
+		for i, tok := range tokens[:len(tokens)-1] {
+			if tok.Type == Error {
+				t.Fatalf("Tokenize(%q): unexpected Error token at index %d: %v", input, i, tok)
+			}
+			if tok.Type == EOF {
+				t.Fatalf("Tokenize(%q): premature EOF token at index %d: %v", input, i, tok)
+			}
+			if tok.Value == "" {
+				t.Fatalf("Tokenize(%q): empty value for non-EOF token at index %d: %v", input, i, tok)
+			}
+		}
+	})
+}
+
+const benchmarkInput = `
+% Sample FlatZinc model for benchmarking
+predicate fzn_all_different_int(array [int] of var int: x);
+int: n = 0x10;
+float: scale = 420E-1;
+array [1 .. 4] of int: weights = [1, -2, 0o7, 42];
+var 0 .. 100: _objective :: output_var;
+var 0.0 .. 1e5: y :: defines_var(y);
+var set of {1, 2, 3}: s;
+constraint int_lin_le(weights, [1, 2, 3, 4], _objective) :: domain;
+constraint fzn_all_different_int([_objective, 1]);
+solve :: int_search([_objective], first_fail, indomain_min, complete) minimize _objective;
+`
+
+func BenchmarkTokenize(b *testing.B) {
+	b.ReportAllocs()
+	b.SetBytes(int64(len(benchmarkInput)))
+
+	var tz Tokenizer
+	var n int
+	for i := 0; i < b.N; i++ {
+		tokens, err := tz.Tokenize(benchmarkInput)
+		if err != nil {
+			b.Fatalf("Tokenize failed: %v", err)
+		}
+		n += len(tokens)
+	}
+	if n == 0 {
+		b.Fatal("expected non-zero token count")
 	}
 }
