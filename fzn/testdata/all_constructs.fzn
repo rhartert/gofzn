@@ -1,0 +1,63 @@
+% Comprehensive FlatZinc model covering all supported grammar constructs.
+predicate full_pred(
+  array [1..2] of int: fixed_par,
+  array [int] of var int: open_var,
+  var set of int: vs,
+  set of int: ps,
+  bool: pb,
+  float: pf,
+  int: pi
+);
+
+% Scalar and array parameters of all types.
+bool: p_bool = true;
+int: p_int = 0x10;
+int: p_oct = -0o7;
+float: p_float_sci = 1e5;
+float: p_float_exp = 420E-1;
+set of int: p_set_empty = {};
+set of int: p_set_range = 1..5;
+set of int: p_set_discrete = {5, 1, 3};
+array [1..2] of bool: pa_bool = [true, false];
+array [1..2] of int: pa_int = [-1, 42];
+array [1..2] of float: pa_float = [0.25, 1e-2];
+array [1..3] of set of int: pa_set = [{}, 1..2, {4, 2}];
+
+% All variable types, aliases, array declarations, and leading underscore IDs.
+var bool: vb :: output_var = false;
+var int: vi;
+var int: vi_alias = vi;
+var 1..5: vr :: output_var;
+var {1, 3, 5}: vd;
+var float: vf;
+var 0.1..0.5: vfr;
+var set of int: vsi;
+var set of 1..5: vsr;
+var set of {1, 3}: vsd;
+var set of {}: vse;
+var 0..100: _objective :: is_defined_var;
+
+array [1..2] of var int: vx
+  :: output_array([1..3, 1..4])
+  = [vi, vr];
+
+% Multi-line constraint with inline comments and nested/string/array annotations.
+constraint
+  full_pred(
+    pa_int, % fixed array param
+    [vi, vr],
+    vsr,
+    p_set_range,
+    p_bool,
+    p_float_sci,
+    p_int
+  )
+  :: defines_var(_objective)
+  :: mzn_path("model.mzn|12|5");
+
+% Solve goal with nested search annotation.
+solve
+  :: seq_search([
+    int_search([vi, vr], first_fail, indomain_min)
+  ])
+  minimize _objective; % trailing comment

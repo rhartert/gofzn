@@ -1,0 +1,57 @@
+% 4-Queens FlatZinc model generated in MiniZinc style.
+predicate fzn_all_different_int(array [int] of var int: x);
+
+% Offset parameters for diagonal constraints.
+int: n = 4;
+array [1..4] of int: diag_pos = [1, 2, 3, 4];
+array [1..4] of int: diag_neg = [-1, -2, -3, -4];
+
+% Queen column positions.
+var 1..4: q1 :: output_var;
+var 1..4: q2 :: output_var;
+var 1..4: q3 :: output_var;
+var 1..4: q4 :: output_var;
+
+array [1..4] of var 1..4: q
+  :: output_array([1..4])
+  = [q1, q2, q3, q4];
+
+% Diagonal auxiliary variables.
+var 2..8: d_pos_1 :: var_is_introduced :: is_defined_var;
+var 2..8: d_pos_2 :: var_is_introduced :: is_defined_var;
+var 2..8: d_pos_3 :: var_is_introduced :: is_defined_var;
+var 2..8: d_pos_4 :: var_is_introduced :: is_defined_var;
+
+var -3..3: d_neg_1 :: var_is_introduced :: is_defined_var;
+var -3..3: d_neg_2 :: var_is_introduced :: is_defined_var;
+var -3..3: d_neg_3 :: var_is_introduced :: is_defined_var;
+var -3..3: d_neg_4 :: var_is_introduced :: is_defined_var;
+
+% Channeling constraints for positive diagonals (q[i] + i = d_pos[i]).
+constraint int_lin_eq([1, -1], [q1, d_pos_1], -1)
+  :: defines_var(d_pos_1)
+  :: mzn_path("nqueens.mzn|12|5");
+constraint int_lin_eq([1, -1], [q2, d_pos_2], -2)
+  :: defines_var(d_pos_2)
+  :: mzn_path("nqueens.mzn|12|5");
+constraint int_lin_eq([1, -1], [q3, d_pos_3], -3)
+  :: defines_var(d_pos_3)
+  :: mzn_path("nqueens.mzn|12|5");
+constraint int_lin_eq([1, -1], [q4, d_pos_4], -4)
+  :: defines_var(d_pos_4)
+  :: mzn_path("nqueens.mzn|12|5");
+
+% Channeling constraints for negative diagonals (q[i] - i = d_neg[i]).
+constraint int_lin_eq([1, -1], [q1, d_neg_1], 1) :: defines_var(d_neg_1);
+constraint int_lin_eq([1, -1], [q2, d_neg_2], 2) :: defines_var(d_neg_2);
+constraint int_lin_eq([1, -1], [q3, d_neg_3], 3) :: defines_var(d_neg_3);
+constraint int_lin_eq([1, -1], [q4, d_neg_4], 4) :: defines_var(d_neg_4);
+
+% All-different constraints on columns and both diagonals.
+constraint fzn_all_different_int(q) :: domain;
+constraint fzn_all_different_int([d_pos_1, d_pos_2, d_pos_3, d_pos_4]) :: domain;
+constraint fzn_all_different_int([d_neg_1, d_neg_2, d_neg_3, d_neg_4]) :: domain;
+
+solve
+  :: int_search(q, first_fail, indomain_min, complete)
+  satisfy;
