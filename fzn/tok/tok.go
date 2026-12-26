@@ -354,6 +354,9 @@ func tokenizeIdentifierOrKeyword(t *Tokenizer) stateFn {
 
 	s := t.input[t.start:t.pos]
 	if tt, ok := keywords[s]; ok {
+		if tt == Error {
+			return t.errorf("reserved keyword %q is not supported in FlatZinc", s)
+		}
 		t.emit(tt) // the identifier is a reserved keyword
 	} else {
 		t.emit(Identifier)
