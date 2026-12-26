@@ -416,6 +416,85 @@ func TestParse_variables(t *testing.T) {
 				},
 			},
 		},
+		{
+			input: "array [1..2] of var int: X = [];",
+			want: instruction{
+				VarDeclaration: &VarDeclaration{
+					Identifier: "X",
+					Variable: Variable{
+						Type: VarTypeIntRange,
+					},
+					Array: &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
+					Exprs: []BasicExpr{},
+				},
+			},
+		},
+		{
+			input: "var int: x = y;",
+			want: instruction{
+				VarDeclaration: &VarDeclaration{
+					Identifier: "x",
+					Variable: Variable{
+						Type: VarTypeIntRange,
+					},
+					Exprs: []BasicExpr{{Identifier: "y"}},
+				},
+			},
+		},
+		{
+			input: "var 0..5: x :: output_var = 3;",
+			want: instruction{
+				VarDeclaration: &VarDeclaration{
+					Identifier: "x",
+					Variable: Variable{
+						Type:      VarTypeIntRange,
+						IntDomain: &SetIntLit{Values: [][]int{{0, 5}}},
+					},
+					Annotations: []Annotation{{Identifier: "output_var"}},
+					Exprs:       []BasicExpr{{Literal: Literal{Int: ptr.Of(3)}}},
+				},
+			},
+		},
+		{
+			input: "var bool: b = true;",
+			want: instruction{
+				VarDeclaration: &VarDeclaration{
+					Identifier: "b",
+					Variable: Variable{
+						Type: VarTypeBool,
+					},
+					Exprs: []BasicExpr{{Literal: Literal{Bool: ptr.Of(true)}}},
+				},
+			},
+		},
+		{
+			input: "var float: f = 1.5;",
+			want: instruction{
+				VarDeclaration: &VarDeclaration{
+					Identifier: "f",
+					Variable: Variable{
+						Type: VarTypeFloatRange,
+					},
+					Exprs: []BasicExpr{{Literal: Literal{Float: ptr.Of(1.5)}}},
+				},
+			},
+		},
+		{
+			input:   "var int: x = [1, 2];",
+			wantErr: true,
+		},
+		{
+			input:   "var int: x = ;",
+			wantErr: true,
+		},
+		{
+			input:   "array [1..2] of var int: X = 1;",
+			wantErr: true,
+		},
+		{
+			input:   "array [1..2] of var int: X = [foo bar];",
+			wantErr: true,
+		},
 	})
 }
 
