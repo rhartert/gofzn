@@ -10,9 +10,7 @@ func isPredicate(p *parser) bool {
 	return p.lookAhead(0).Type == tok.Predicate
 }
 
-// parsePredicate returns a string of all the token value contained in the
-// predicate. Said otherwise, the parser effectively treats predicates as
-// comments
+// parsePredicate parses a FlatZinc predicate declaration.
 func parsePredicate(p *parser) (pred *Predicate, err error) {
 	if p.next().Type != tok.Predicate {
 		return nil, fmt.Errorf("not a predicate")
@@ -66,7 +64,7 @@ func parsePredicateParam(p *parser) (PredParam, error) {
 		}
 		pp.VarType = v.Type
 	default: // parameter
-		pt, err := parseParType(p)
+		pt, err := parsePredParType(p)
 		if err != nil {
 			return PredParam{}, err
 		}
@@ -84,4 +82,26 @@ func parsePredicateParam(p *parser) (PredParam, error) {
 	pp.Identifier = id
 
 	return pp, nil
+}
+
+func parsePredParType(p *parser) (ParType, error) {
+	switch {
+	case isSetIntLit(p):
+		if _, err := parseSetIntLit(p); err != nil {
+			return ParTypeUnknown, err
+		}
+		return ParTypeInt, nil
+	case isSetFloatLit(p):
+		if _, err := parseSetFloatLit(p); err != nil {
+			return ParTypeUnknown, err
+		}
+		return ParTypeFloat, nil
+	case p.lookAhead(0).Type == tok.Set && p.lookAhead(1).Type == tok.Of && p.lookAhead(2).Type != tok.IntType:
+		if _, err := parseSetOfInt(p); err != nil {
+			return ParTypeUnknown, err
+		}
+		return ParTypeSetOfInt, nil
+	default:
+		return parseParType(p)
+	}
 }

@@ -110,11 +110,17 @@ func parseVariable(p *parser) (Variable, error) {
 		}
 		return Variable{Type: VarTypeIntSet, IntDomain: &is}, nil
 	case tok.Set:
+		if p.lookAhead(1).Type == tok.Of && p.lookAhead(2).Type == tok.IntType {
+			p.next() // set
+			p.next() // of
+			p.next() // int
+			return Variable{Type: VarTypeSetOfInt}, nil
+		}
 		is, err := parseSetOfInt(p)
 		if err != nil {
 			return Variable{}, err
 		}
-		return Variable{Type: VarTypeIntSet, IntDomain: &is}, nil
+		return Variable{Type: VarTypeSetOfInt, IntDomain: &is}, nil
 	default:
 		return Variable{}, fmt.Errorf("invalid variable")
 	}

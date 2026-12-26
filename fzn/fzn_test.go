@@ -191,6 +191,47 @@ func TestParse_predicate(t *testing.T) {
 				},
 			},
 		},
+		{
+			input: "predicate foo(var set of int: S);",
+			want: instruction{
+				Predicate: &Predicate{
+					Identifier: "foo",
+					Parameters: []PredParam{{
+						Identifier: "S",
+						VarType:    VarTypeSetOfInt,
+					}},
+				},
+			},
+		},
+		{
+			input: "predicate foo(array [int] of var set of int: S);",
+			want: instruction{
+				Predicate: &Predicate{
+					Identifier: "foo",
+					Parameters: []PredParam{{
+						Identifier: "S",
+						Array:      &Array{},
+						VarType:    VarTypeSetOfInt,
+					}},
+				},
+			},
+		},
+		{
+			input: "predicate foo(1..10: A, {1, 2}: B, 0.0..1.0: C, set of 1..10: D, set of {1, 2}: E, set of int: F);",
+			want: instruction{
+				Predicate: &Predicate{
+					Identifier: "foo",
+					Parameters: []PredParam{
+						{Identifier: "A", ParType: ParTypeInt},
+						{Identifier: "B", ParType: ParTypeInt},
+						{Identifier: "C", ParType: ParTypeFloat},
+						{Identifier: "D", ParType: ParTypeSetOfInt},
+						{Identifier: "E", ParType: ParTypeSetOfInt},
+						{Identifier: "F", ParType: ParTypeSetOfInt},
+					},
+				},
+			},
+		},
 	})
 }
 
@@ -353,6 +394,28 @@ func TestParse_variables(t *testing.T) {
 			},
 		},
 		{
+			input: "var bool: X;",
+			want: instruction{
+				VarDeclaration: &VarDeclaration{
+					Identifier: "X",
+					Variable: Variable{
+						Type: VarTypeBool,
+					},
+				},
+			},
+		},
+		{
+			input: "var float: X;",
+			want: instruction{
+				VarDeclaration: &VarDeclaration{
+					Identifier: "X",
+					Variable: Variable{
+						Type: VarTypeFloatRange,
+					},
+				},
+			},
+		},
+		{
 			input: "var {1, 3}: X;",
 			want: instruction{
 				VarDeclaration: &VarDeclaration{
@@ -365,12 +428,23 @@ func TestParse_variables(t *testing.T) {
 			},
 		},
 		{
+			input: "var set of int: X;",
+			want: instruction{
+				VarDeclaration: &VarDeclaration{
+					Identifier: "X",
+					Variable: Variable{
+						Type: VarTypeSetOfInt,
+					},
+				},
+			},
+		},
+		{
 			input: "var set of 1..3: X;",
 			want: instruction{
 				VarDeclaration: &VarDeclaration{
 					Identifier: "X",
 					Variable: Variable{
-						Type:      VarTypeIntSet,
+						Type:      VarTypeSetOfInt,
 						IntDomain: &SetIntLit{Values: [][]int{{1, 3}}},
 					},
 				},
@@ -382,11 +456,31 @@ func TestParse_variables(t *testing.T) {
 				VarDeclaration: &VarDeclaration{
 					Identifier: "X",
 					Variable: Variable{
-						Type:      VarTypeIntSet,
+						Type:      VarTypeSetOfInt,
 						IntDomain: &SetIntLit{Values: [][]int{{1, 1}, {3, 3}}},
 					},
 				},
 			},
+		},
+		{
+			input: "var set of {}: X;",
+			want: instruction{
+				VarDeclaration: &VarDeclaration{
+					Identifier: "X",
+					Variable: Variable{
+						Type:      VarTypeSetOfInt,
+						IntDomain: &SetIntLit{Values: [][]int{}},
+					},
+				},
+			},
+		},
+		{
+			input:   "var set int: X;",
+			wantErr: true,
+		},
+		{
+			input:   "var set of float: X;",
+			wantErr: true,
 		},
 		{
 			input: "array [1..2] of var int: X;",
@@ -638,6 +732,29 @@ func TestParse_solveGoal(t *testing.T) {
 			},
 		},
 	})
+}
+
+func TestVarType_String(t *testing.T) {
+	testCases := []struct {
+		vt   VarType
+		want string
+	}{
+		{VarTypeUnknown, "VarTypeUnknown"},
+		{VarTypeIntRange, "VarTypeIntRange"},
+		{VarTypeIntSet, "VarTypeIntSet"},
+		{VarTypeFloatRange, "VarTypeFloatRange"},
+		{VarTypeBool, "VarTypeBool"},
+		{VarTypeSetOfInt, "VarTypeSetOfInt"},
+		{VarType(99), "VarType(99)"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.want, func(t *testing.T) {
+			if got := tc.vt.String(); got != tc.want {
+				t.Errorf("VarType(%d).String(): want %q, got %q", tc.vt, tc.want, got)
+			}
+		})
+	}
 }
 
 func testParse(t *testing.T, testCases []testCase) {

@@ -62,6 +62,7 @@ const (
 	VarTypeIntSet
 	VarTypeFloatRange
 	VarTypeBool
+	VarTypeSetOfInt
 )
 
 // Constraint represents a FlatZinc constraint.
