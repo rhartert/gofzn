@@ -24,7 +24,7 @@ import (
 //                      | [-]?[0-9]+.[0-9]+[Ee][-+]?[0-9]+
 //                      | [-]?[0-9]+[Ee][-+]?[0-9]+
 //
-//  <string-literal>  ::= """   """
+//  <string-literal>  ::= '"' ... '"'
 //
 //  <identifier>      ::= [A-Za-z_][A-Za-z0-9_]*
 
@@ -142,8 +142,8 @@ func parseIntValue(s string) (int, error) {
 	return int(i), nil
 }
 
-// parseFloatLit parses an int. The function expects the parser to be positioned
-// on a tFloatLit token.
+// parseFloatLit parses a float. The function expects the parser to be positioned
+// on a FloatLit token.
 func parseFloatLit(p *parser) (float64, error) {
 	t := p.next()
 	if t.Type != tok.FloatLit {

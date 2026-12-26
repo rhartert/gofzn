@@ -168,11 +168,12 @@ func (sr *statementReader) next() (string, int, error) {
 			if b == '\n' {
 				sr.line++
 			}
-			if escaped {
+			switch {
+			case escaped:
 				escaped = false
-			} else if b == '\\' {
+			case b == '\\':
 				escaped = true
-			} else if b == '"' {
+			case b == '"':
 				inString = false
 			}
 			continue

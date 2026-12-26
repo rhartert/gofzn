@@ -78,7 +78,7 @@ func parseVarDeclaration(p *parser) (v *VarDeclaration, err error) {
 //	                   | "var" "set" "of" "{" [ <int-literal> "," ... ] "}"
 func parseVariable(p *parser) (Variable, error) {
 	if !p.nextIf(tok.Var) {
-		return Variable{}, fmt.Errorf("shoud start with var")
+		return Variable{}, fmt.Errorf("should start with var")
 	}
 
 	switch t := p.lookAhead(0); t.Type {

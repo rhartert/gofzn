@@ -23,7 +23,7 @@ type rangeFloat struct {
 	Min, Max float64
 }
 
-// parseIntRange parses a range of integers.
+// parseFloatRange parses a range of floats.
 func parseFloatRange(p *parser) (r rangeFloat, err error) {
 	r.Min, err = parseFloatLit(p)
 	if err != nil {

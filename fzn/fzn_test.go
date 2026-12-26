@@ -1,7 +1,6 @@
 package fzn
 
 import (
-	_ "embed"
 	"errors"
 	"strings"
 	"testing"
@@ -758,6 +757,7 @@ func TestVarType_String(t *testing.T) {
 }
 
 func testParse(t *testing.T, testCases []testCase) {
+	t.Helper()
 	for _, tc := range testCases {
 		t.Run(tc.input, func(t *testing.T) {
 			got := instruction{}

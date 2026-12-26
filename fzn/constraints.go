@@ -19,7 +19,7 @@ func isConstraint(p *parser) bool {
 
 func parseConstraint(p *parser) (*Constraint, error) {
 	if !p.nextIf(tok.Constraint) {
-		return nil, fmt.Errorf("constraints should start with tConstraint")
+		return nil, fmt.Errorf("constraints should start with Constraint")
 	}
 
 	id, err := parseIdentifier(p)
