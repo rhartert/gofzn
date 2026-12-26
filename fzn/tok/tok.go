@@ -5,6 +5,7 @@ package tok
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -87,7 +88,7 @@ func (t *Tokenizer) Tokenize(input string) ([]Token, error) {
 	if last := len(t.tokens) - 1; last >= 0 && t.tokens[last].Type == Error {
 		return nil, errors.New(t.tokens[last].Value)
 	}
-	return t.tokens, nil
+	return slices.Clone(t.tokens), nil
 }
 
 // errorf returns an error token and terminates the tokenization by passing
