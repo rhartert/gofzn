@@ -251,15 +251,14 @@ func tokenizeComment(t *Tokenizer) stateFn {
 func tokenizeAnnotation(t *Tokenizer) stateFn {
 	t.pos += len("::")
 	t.emit(AnnStart)
-	t.trim() // remove optional spaces before identifier
-	return tokenizeIdentifierOrKeyword
+	return tokenizeAnything
 }
 
 // tokenizeRange parses a Range token.
 func tokenizeRange(t *Tokenizer) stateFn {
 	t.pos += len("..")
 	t.emit(Range)
-	return tokenizeNumber
+	return tokenizeAnything
 }
 
 // tokenizeString parses a String token.
