@@ -6,7 +6,6 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/rhartert/gofzn/fzn/tok"
-	"github.com/rhartert/ptr"
 )
 
 func TestParserInstruction_parseAnnotations(t *testing.T) {
@@ -159,7 +158,7 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 				Identifier: "foo",
 				Parameters: [][]AnnParam{{{
 					Literal: &Literal{
-						Int: ptr.Of(42),
+						Int: new(42),
 					},
 				}}},
 			},
@@ -178,8 +177,8 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 			want: Annotation{
 				Identifier: "foo",
 				Parameters: [][]AnnParam{
-					{{Literal: &Literal{Int: ptr.Of(42)}}},
-					{{VarID: ptr.Of("bar")}},
+					{{Literal: &Literal{Int: new(42)}}},
+					{{VarID: new("bar")}},
 				},
 			},
 		},
@@ -200,11 +199,11 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 			want: Annotation{
 				Identifier: "foo",
 				Parameters: [][]AnnParam{
-					{{Literal: &Literal{Int: ptr.Of(42)}}},
+					{{Literal: &Literal{Int: new(42)}}},
 					{{Annotation: &Annotation{
 						Identifier: "bar",
 						Parameters: [][]AnnParam{{
-							{Literal: &Literal{Int: ptr.Of(1337)}},
+							{Literal: &Literal{Int: new(1337)}},
 						}},
 					}}},
 				},
@@ -221,7 +220,7 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 			want: Annotation{
 				Identifier: "mzn_path",
 				Parameters: [][]AnnParam{
-					{{StringLit: ptr.Of("foo/bar")}},
+					{{StringLit: new("foo/bar")}},
 				},
 			},
 		},
@@ -236,7 +235,7 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 			want: Annotation{
 				Identifier: "mzn_path",
 				Parameters: [][]AnnParam{
-					{{StringLit: ptr.Of("a/b\"c\\d\ne")}},
+					{{StringLit: new("a/b\"c\\d\ne")}},
 				},
 			},
 		},
@@ -293,9 +292,9 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 					{{Annotation: &Annotation{
 						Identifier: "int_search",
 						Parameters: [][]AnnParam{
-							{{VarID: ptr.Of("x")}, {VarID: ptr.Of("y")}},
-							{{VarID: ptr.Of("first_fail")}},
-							{{VarID: ptr.Of("indomain_min")}},
+							{{VarID: new("x")}, {VarID: new("y")}},
+							{{VarID: new("first_fail")}},
+							{{VarID: new("indomain_min")}},
 						},
 					}}},
 				},
@@ -408,7 +407,7 @@ func TestParse_annotations(t *testing.T) {
 						{
 							Identifier: "mzn_path",
 							Parameters: [][]AnnParam{
-								{{StringLit: ptr.Of("foo/bar")}},
+								{{StringLit: new("foo/bar")}},
 							},
 						},
 					},
@@ -448,9 +447,9 @@ func TestParse_annotations(t *testing.T) {
 								{{Annotation: &Annotation{
 									Identifier: "int_search",
 									Parameters: [][]AnnParam{
-										{{VarID: ptr.Of("x")}, {VarID: ptr.Of("y")}},
-										{{VarID: ptr.Of("first_fail")}},
-										{{VarID: ptr.Of("indomain_min")}},
+										{{VarID: new("x")}, {VarID: new("y")}},
+										{{VarID: new("first_fail")}},
+										{{VarID: new("indomain_min")}},
 									},
 								}}},
 							},

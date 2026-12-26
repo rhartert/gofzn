@@ -11,10 +11,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func testPtr[T any](v T) *T {
-	return &v
-}
-
 type modelSummary struct {
 	Predicates        int
 	ParamDeclarations int
@@ -202,27 +198,27 @@ func TestCorpus_allConstructs(t *testing.T) {
 			{
 				Identifier: "p_bool",
 				Type:       ParTypeBool,
-				Literals:   []Literal{{Bool: testPtr(true)}},
+				Literals:   []Literal{{Bool: new(true)}},
 			},
 			{
 				Identifier: "p_int",
 				Type:       ParTypeInt,
-				Literals:   []Literal{{Int: testPtr(16)}},
+				Literals:   []Literal{{Int: new(16)}},
 			},
 			{
 				Identifier: "p_oct",
 				Type:       ParTypeInt,
-				Literals:   []Literal{{Int: testPtr(-7)}},
+				Literals:   []Literal{{Int: new(-7)}},
 			},
 			{
 				Identifier: "p_float_sci",
 				Type:       ParTypeFloat,
-				Literals:   []Literal{{Float: testPtr(1e5)}},
+				Literals:   []Literal{{Float: new(1e5)}},
 			},
 			{
 				Identifier: "p_float_exp",
 				Type:       ParTypeFloat,
-				Literals:   []Literal{{Float: testPtr(42.0)}},
+				Literals:   []Literal{{Float: new(42.0)}},
 			},
 			{
 				Identifier: "p_set_empty",
@@ -243,19 +239,19 @@ func TestCorpus_allConstructs(t *testing.T) {
 				Identifier: "pa_bool",
 				Type:       ParTypeBool,
 				Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
-				Literals:   []Literal{{Bool: testPtr(true)}, {Bool: testPtr(false)}},
+				Literals:   []Literal{{Bool: new(true)}, {Bool: new(false)}},
 			},
 			{
 				Identifier: "pa_int",
 				Type:       ParTypeInt,
 				Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
-				Literals:   []Literal{{Int: testPtr(-1)}, {Int: testPtr(42)}},
+				Literals:   []Literal{{Int: new(-1)}, {Int: new(42)}},
 			},
 			{
 				Identifier: "pa_float",
 				Type:       ParTypeFloat,
 				Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
-				Literals:   []Literal{{Float: testPtr(0.25)}, {Float: testPtr(0.01)}},
+				Literals:   []Literal{{Float: new(0.25)}, {Float: new(0.01)}},
 			},
 			{
 				Identifier: "pa_set",
@@ -273,7 +269,7 @@ func TestCorpus_allConstructs(t *testing.T) {
 				Identifier:  "vb",
 				Variable:    Variable{Type: VarTypeBool},
 				Annotations: []Annotation{{Identifier: "output_var"}},
-				Exprs:       []BasicExpr{{Literal: Literal{Bool: testPtr(false)}}},
+				Exprs:       []BasicExpr{{Literal: Literal{Bool: new(false)}}},
 			},
 			{
 				Identifier: "vi",
@@ -365,25 +361,25 @@ func TestCorpus_allConstructs(t *testing.T) {
 			{
 				Identifier: "full_pred",
 				Expressions: []Expr{
-					{Expr: testPtr(BasicExpr{Identifier: "pa_int"})},
+					{Expr: new(BasicExpr{Identifier: "pa_int"})},
 					{Exprs: []BasicExpr{{Identifier: "vi"}, {Identifier: "vr"}}},
-					{Expr: testPtr(BasicExpr{Identifier: "vsr"})},
-					{Expr: testPtr(BasicExpr{Identifier: "p_set_range"})},
-					{Expr: testPtr(BasicExpr{Identifier: "p_bool"})},
-					{Expr: testPtr(BasicExpr{Identifier: "p_float_sci"})},
-					{Expr: testPtr(BasicExpr{Identifier: "p_int"})},
+					{Expr: new(BasicExpr{Identifier: "vsr"})},
+					{Expr: new(BasicExpr{Identifier: "p_set_range"})},
+					{Expr: new(BasicExpr{Identifier: "p_bool"})},
+					{Expr: new(BasicExpr{Identifier: "p_float_sci"})},
+					{Expr: new(BasicExpr{Identifier: "p_int"})},
 				},
 				Annotations: []Annotation{
 					{
 						Identifier: "defines_var",
 						Parameters: [][]AnnParam{
-							{{VarID: testPtr("_objective")}},
+							{{VarID: new("_objective")}},
 						},
 					},
 					{
 						Identifier: "mzn_path",
 						Parameters: [][]AnnParam{
-							{{StringLit: testPtr("model.mzn|12|5")}},
+							{{StringLit: new("model.mzn|12|5")}},
 						},
 					},
 				},
@@ -402,9 +398,9 @@ func TestCorpus_allConstructs(t *testing.T) {
 									Annotation: &Annotation{
 										Identifier: "int_search",
 										Parameters: [][]AnnParam{
-											{{VarID: testPtr("vi")}, {VarID: testPtr("vr")}},
-											{{VarID: testPtr("first_fail")}},
-											{{VarID: testPtr("indomain_min")}},
+											{{VarID: new("vi")}, {VarID: new("vr")}},
+											{{VarID: new("first_fail")}},
+											{{VarID: new("indomain_min")}},
 										},
 									},
 								},
@@ -439,7 +435,7 @@ func TestCorpus_largeSingleLineModel(t *testing.T) {
 		}
 		v := i + 1
 		fmt.Fprintf(&b, "%d", v)
-		wantCoeffs[i] = Literal{Int: testPtr(v)}
+		wantCoeffs[i] = Literal{Int: new(v)}
 	}
 	b.WriteString("]; var 0..1000000: total :: output_var; ")
 	b.WriteString("constraint big_sum(coeffs, [total], total); ")
@@ -491,9 +487,9 @@ func TestCorpus_largeSingleLineModel(t *testing.T) {
 			{
 				Identifier: "big_sum",
 				Expressions: []Expr{
-					{Expr: testPtr(BasicExpr{Identifier: "coeffs"})},
+					{Expr: new(BasicExpr{Identifier: "coeffs"})},
 					{Exprs: []BasicExpr{{Identifier: "total"}}},
-					{Expr: testPtr(BasicExpr{Identifier: "total"})},
+					{Expr: new(BasicExpr{Identifier: "total"})},
 				},
 			},
 		},

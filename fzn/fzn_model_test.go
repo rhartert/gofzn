@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-	"github.com/rhartert/ptr"
 )
 
 //go:embed testdata/cakes.fzn
@@ -22,8 +21,8 @@ var testCakesModel = Model{
 			Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
 			Type:       ParTypeInt,
 			Literals: []Literal{
-				{Int: ptr.Of(250)},
-				{Int: ptr.Of(200)},
+				{Int: new(250)},
+				{Int: new(200)},
 			},
 		},
 		{
@@ -31,8 +30,8 @@ var testCakesModel = Model{
 			Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
 			Type:       ParTypeInt,
 			Literals: []Literal{
-				{Int: ptr.Of(75)},
-				{Int: ptr.Of(150)},
+				{Int: new(75)},
+				{Int: new(150)},
 			},
 		},
 		{
@@ -40,8 +39,8 @@ var testCakesModel = Model{
 			Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
 			Type:       ParTypeInt,
 			Literals: []Literal{
-				{Int: ptr.Of(100)},
-				{Int: ptr.Of(150)},
+				{Int: new(100)},
+				{Int: new(150)},
 			},
 		},
 	},
@@ -76,46 +75,46 @@ var testCakesModel = Model{
 			Identifier: "int_lin_le",
 			Expressions: []Expr{
 
-				{Expr: ptr.Of(BasicExpr{Identifier: "X_INTRODUCED_2_"})},
+				{Expr: new(BasicExpr{Identifier: "X_INTRODUCED_2_"})},
 				{Exprs: []BasicExpr{{Identifier: "b"}, {Identifier: "c"}}},
-				{Expr: ptr.Of(BasicExpr{Literal: Literal{Int: ptr.Of(4000)}})},
+				{Expr: new(BasicExpr{Literal: Literal{Int: new(4000)}})},
 			},
 		},
 		{
 			Identifier: "int_lin_le",
 			Expressions: []Expr{
-				{Expr: ptr.Of(BasicExpr{Identifier: "X_INTRODUCED_6_"})},
+				{Expr: new(BasicExpr{Identifier: "X_INTRODUCED_6_"})},
 				{Exprs: []BasicExpr{{Identifier: "b"}, {Identifier: "c"}}},
-				{Expr: ptr.Of(BasicExpr{Literal: Literal{Int: ptr.Of(2000)}})},
+				{Expr: new(BasicExpr{Literal: Literal{Int: new(2000)}})},
 			},
 		},
 		{
 			Identifier: "int_lin_le",
 			Expressions: []Expr{
-				{Expr: ptr.Of(BasicExpr{Identifier: "X_INTRODUCED_8_"})},
+				{Expr: new(BasicExpr{Identifier: "X_INTRODUCED_8_"})},
 				{Exprs: []BasicExpr{{Identifier: "b"}, {Identifier: "c"}}},
-				{Expr: ptr.Of(BasicExpr{Literal: Literal{Int: ptr.Of(500)}})},
+				{Expr: new(BasicExpr{Literal: Literal{Int: new(500)}})},
 			},
 		},
 		{
 			Identifier: "int_lin_eq",
 			Expressions: []Expr{
 				{Exprs: []BasicExpr{
-					{Literal: Literal{Int: ptr.Of(400)}},
-					{Literal: Literal{Int: ptr.Of(450)}},
-					{Literal: Literal{Int: ptr.Of(-1)}},
+					{Literal: Literal{Int: new(400)}},
+					{Literal: Literal{Int: new(450)}},
+					{Literal: Literal{Int: new(-1)}},
 				}},
 				{Exprs: []BasicExpr{
 					{Identifier: "b"},
 					{Identifier: "c"},
 					{Identifier: "X_INTRODUCED_0_"},
 				}},
-				{Expr: ptr.Of(BasicExpr{Literal: Literal{Int: ptr.Of(0)}})},
+				{Expr: new(BasicExpr{Literal: Literal{Int: new(0)}})},
 			},
 			Annotations: []Annotation{
 				{Identifier: "ctx_pos"},
 				{Identifier: "defines_var", Parameters: [][]AnnParam{
-					{{VarID: ptr.Of("X_INTRODUCED_0_")}},
+					{{VarID: new("X_INTRODUCED_0_")}},
 				}},
 			},
 		},

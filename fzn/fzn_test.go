@@ -7,7 +7,6 @@ import (
 	"testing/iotest"
 
 	"github.com/google/go-cmp/cmp"
-	"github.com/rhartert/ptr"
 )
 
 // instruction implements the Handler interface and serves as a convenient way
@@ -270,7 +269,7 @@ func TestParse_parameter(t *testing.T) {
 				ParamDeclaration: &ParamDeclaration{
 					Identifier: "foo",
 					Type:       ParTypeInt,
-					Literals:   []Literal{{Int: ptr.Of(42)}},
+					Literals:   []Literal{{Int: new(42)}},
 				},
 			},
 		},
@@ -280,7 +279,7 @@ func TestParse_parameter(t *testing.T) {
 				ParamDeclaration: &ParamDeclaration{
 					Identifier: "foo",
 					Type:       ParTypeBool,
-					Literals:   []Literal{{Bool: ptr.Of(true)}},
+					Literals:   []Literal{{Bool: new(true)}},
 				},
 			},
 		},
@@ -290,7 +289,7 @@ func TestParse_parameter(t *testing.T) {
 				ParamDeclaration: &ParamDeclaration{
 					Identifier: "foo",
 					Type:       ParTypeFloat,
-					Literals:   []Literal{{Float: ptr.Of(42.0)}},
+					Literals:   []Literal{{Float: new(42.0)}},
 				},
 			},
 		},
@@ -314,8 +313,8 @@ func TestParse_parameter(t *testing.T) {
 					Type:       ParTypeInt,
 					Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
 					Literals: []Literal{
-						{Int: ptr.Of(42)},
-						{Int: ptr.Of(1337)},
+						{Int: new(42)},
+						{Int: new(1337)},
 					},
 				},
 			},
@@ -544,7 +543,7 @@ func TestParse_variables(t *testing.T) {
 						IntDomain: &SetIntLit{Values: [][]int{{0, 5}}},
 					},
 					Annotations: []Annotation{{Identifier: "output_var"}},
-					Exprs:       []BasicExpr{{Literal: Literal{Int: ptr.Of(3)}}},
+					Exprs:       []BasicExpr{{Literal: Literal{Int: new(3)}}},
 				},
 			},
 		},
@@ -556,7 +555,7 @@ func TestParse_variables(t *testing.T) {
 					Variable: Variable{
 						Type: VarTypeBool,
 					},
-					Exprs: []BasicExpr{{Literal: Literal{Bool: ptr.Of(true)}}},
+					Exprs: []BasicExpr{{Literal: Literal{Bool: new(true)}}},
 				},
 			},
 		},
@@ -568,7 +567,7 @@ func TestParse_variables(t *testing.T) {
 					Variable: Variable{
 						Type: VarTypeFloatRange,
 					},
-					Exprs: []BasicExpr{{Literal: Literal{Float: ptr.Of(1.5)}}},
+					Exprs: []BasicExpr{{Literal: Literal{Float: new(1.5)}}},
 				},
 			},
 		},
@@ -628,7 +627,7 @@ func TestParse_constraint(t *testing.T) {
 				Constraint: &Constraint{
 					Identifier: "foobar",
 					Expressions: []Expr{
-						{Expr: ptr.Of(BasicExpr{Identifier: "X_VAR"})},
+						{Expr: new(BasicExpr{Identifier: "X_VAR"})},
 					},
 				},
 			},
@@ -639,8 +638,8 @@ func TestParse_constraint(t *testing.T) {
 				Constraint: &Constraint{
 					Identifier: "foobar",
 					Expressions: []Expr{
-						{Expr: ptr.Of(BasicExpr{Identifier: "X_VAR"})},
-						{Expr: ptr.Of(BasicExpr{Identifier: "Y_VAR"})},
+						{Expr: new(BasicExpr{Identifier: "X_VAR"})},
+						{Expr: new(BasicExpr{Identifier: "Y_VAR"})},
 					},
 					Annotations: []Annotation{{Identifier: "bar"}},
 				},

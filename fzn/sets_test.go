@@ -6,7 +6,6 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/rhartert/gofzn/fzn/tok"
-	"github.com/rhartert/ptr"
 )
 
 func TestParserInstruction_isSetIntLit(t *testing.T) {
@@ -507,7 +506,7 @@ func TestParse_sets(t *testing.T) {
 				Constraint: &Constraint{
 					Identifier: "p",
 					Expressions: []Expr{
-						{Expr: ptr.Of(BasicExpr{Literal: Literal{SetInt: &SetIntLit{Values: [][]int{}}}})},
+						{Expr: new(BasicExpr{Literal: Literal{SetInt: &SetIntLit{Values: [][]int{}}}})},
 					},
 				},
 			},
@@ -518,7 +517,7 @@ func TestParse_sets(t *testing.T) {
 				Constraint: &Constraint{
 					Identifier: "p",
 					Expressions: []Expr{
-						{Expr: ptr.Of(BasicExpr{Literal: Literal{SetFloat: &SetFloatLit{Values: [][]float64{{1.0, 2.5}}}}})},
+						{Expr: new(BasicExpr{Literal: Literal{SetFloat: &SetFloatLit{Values: [][]float64{{1.0, 2.5}}}}})},
 					},
 				},
 			},
@@ -529,7 +528,7 @@ func TestParse_sets(t *testing.T) {
 				Constraint: &Constraint{
 					Identifier: "p",
 					Expressions: []Expr{
-						{Expr: ptr.Of(BasicExpr{Literal: Literal{SetFloat: &SetFloatLit{Values: [][]float64{{1.0, 1.0}, {2.0, 2.0}}}}})},
+						{Expr: new(BasicExpr{Literal: Literal{SetFloat: &SetFloatLit{Values: [][]float64{{1.0, 1.0}, {2.0, 2.0}}}}})},
 					},
 				},
 			},
