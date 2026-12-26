@@ -183,10 +183,10 @@ func tokenizeAnything(t *Tokenizer) stateFn {
 		}
 
 		switch {
-		case unicode.IsLetter(r):
+		case isASCIILetter(r) || r == '_':
 			t.backup()
 			return tokenizeIdentifierOrKeyword
-		case unicode.IsNumber(r) || r == '-':
+		case isASCIIDigit(r) || r == '-':
 			t.backup()
 			return tokenizeNumber
 		}
@@ -200,6 +200,14 @@ func tokenizeAnything(t *Tokenizer) stateFn {
 
 	t.emit(EOF) // cleanly indicate the end of the input
 	return nil  // stops the state machine
+}
+
+func isASCIILetter(r rune) bool {
+	return (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')
+}
+
+func isASCIIDigit(r rune) bool {
+	return r >= '0' && r <= '9'
 }
 
 func tokenTypeFromRune(r rune) Type {
@@ -346,7 +354,7 @@ var keywords = map[string]Type{
 // reserved keyword tokens defined in keywords.
 func tokenizeIdentifierOrKeyword(t *Tokenizer) stateFn {
 	r := t.next()
-	for unicode.IsLetter(r) || unicode.IsNumber(r) || r == '_' {
+	for isASCIILetter(r) || isASCIIDigit(r) || r == '_' {
 		r = t.next()
 	}
 	t.backup()
@@ -385,7 +393,7 @@ func tokenizeNumber(t *Tokenizer) stateFn {
 	t.accept("-")
 
 	r := t.next()
-	if !unicode.IsNumber(r) {
+	if !isASCIIDigit(r) {
 		return t.errorf("invalid number")
 	}
 

@@ -65,6 +65,7 @@ var testCases = []testCase{
 	{"1E5", []Token{{FloatLit, "1E5"}}, false},
 
 	// Partial numbers.
+	{"01234_5", []Token{{IntLit, "01234"}, {Identifier, "_5"}}, false},
 	{"1x2345", []Token{{IntLit, "1"}, {Identifier, "x2345"}}, false},
 	{"0x", []Token{{IntLit, "0"}, {Identifier, "x"}}, false},
 	{"0o", []Token{{IntLit, "0"}, {Identifier, "o"}}, false},
@@ -75,7 +76,6 @@ var testCases = []testCase{
 	{"1.2Ea", []Token{{FloatLit, "1.2"}, {Identifier, "Ea"}}, false},
 
 	// Invalid numbers.
-	{"01234_5", nil, true},
 	{"0123+45", nil, true},
 	{"+1", nil, true},
 	{"-", nil, true},
@@ -167,12 +167,31 @@ var testCases = []testCase{
 	{"xor", nil, true},
 	{"var int: if = 1;", nil, true},
 
+	// Identifiers.
+	{"_", []Token{{Identifier, "_"}}, false},
+	{"_foo", []Token{{Identifier, "_foo"}}, false},
+	{"_objective", []Token{{Identifier, "_objective"}}, false},
+	{"_123", []Token{{Identifier, "_123"}}, false},
+	{"__a_b_0", []Token{{Identifier, "__a_b_0"}}, false},
+	{"var int: _objective;", []Token{{Var, "var"}, {IntType, "int"}, {Colon, ":"}, {Identifier, "_objective"}, {EOI, ";"}}, false},
+
+	// Non-ASCII letters and digits are rejected outside strings and comments.
+	{"é", nil, true},
+	{"fooé", nil, true},
+	{"_é", nil, true},
+	{"αβγ", nil, true},
+	{"²", nil, true},
+	{"٣", nil, true},
+	{"-٣", nil, true},
+	{"1٣", nil, true},
+
 	// Strings.
 	{`""`, []Token{{StringLit, `""`}}, false},
 	{`" foo  "`, []Token{{StringLit, `" foo  "`}}, false},
 	{`"foo bar"`, []Token{{StringLit, `"foo bar"`}}, false},
 	{`"foo" "bar"`, []Token{{StringLit, `"foo"`}, {StringLit, `"bar"`}}, false},
 	{`"foo\" \\"`, []Token{{StringLit, `"foo\" \\"`}}, false},
+	{`"café ² ٣"`, []Token{{StringLit, `"café ² ٣"`}}, false},
 
 	// Invalid strings.
 	{`"`, nil, true},
@@ -201,6 +220,10 @@ var testCases = []testCase{
 	{
 		input: "%% comment 1\n%% comment 2",
 		want:  []Token{{Comment, "%% comment 1"}, {Comment, "%% comment 2"}},
+	},
+	{
+		input: "% café ² ٣",
+		want:  []Token{{Comment, "% café ² ٣"}},
 	},
 
 	// Empty and whitespace-only inputs.
