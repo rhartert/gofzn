@@ -11,7 +11,7 @@ func isVarDeclaration(p *parser) bool {
 	case tok.Var:
 		return true
 	case tok.Array:
-		return p.lookAhead(7).Type == tok.Var
+		return isArrayOfVar(p)
 	default:
 		return false
 	}
