@@ -408,45 +408,52 @@ func tokenizeNumber(t *Tokenizer) stateFn {
 
 	// Verify that there is at least one digit after 'x' or 'o' for
 	// hexadecimal and octal numbers. If not, this means that the number
-	// stopped before reaching 'x' or 'o'.
-	if digits != digitsDecimal && !t.accept(digits) {
-		goto backtrackEmitInt
+	// stopped before reaching 'x' or 'o'. FloatLit only contains decimal
+	// numbers, so hex and octal literals always emit IntLit.
+	if digits != digitsDecimal {
+		if !t.accept(digits) {
+			t.pos = lastOK
+			t.emit(IntLit)
+			return tokenizeAnything
+		}
+		t.acceptRun(digits)
+		t.emit(IntLit)
+		return tokenizeAnything
 	}
 
-	t.acceptRun(digits)
+	t.acceptRun(digitsDecimal)
 
 	// This point marks the end of IntLit. The rest of the function attempts
 	// to keep parsing the stream of runes to build a FloatLit. If it fails,
 	// it backtracks and emits an IntLit.
 	lastOK = t.pos
 
-	if !t.accept(".") {
-		goto backtrackEmitInt
+	isFloat := false
+	if t.accept(".") {
+		if !t.accept(digitsDecimal) {
+			t.pos = lastOK
+			t.emit(IntLit)
+			return tokenizeAnything
+		}
+		t.acceptRun(digitsDecimal)
+		lastOK = t.pos
+		isFloat = true
 	}
-	if digits != digitsDecimal { // FloatLit only contains decimal numbers
-		goto backtrackEmitInt
-	}
-	if !t.accept(digitsDecimal) {
-		goto backtrackEmitInt
-	}
-
-	t.acceptRun(digitsDecimal)
-	lastOK = t.pos // first valid float
 
 	if t.accept("eE") {
 		t.accept("-+")
 		if t.accept(digitsDecimal) {
 			t.acceptRun(digitsDecimal)
+			isFloat = true
 		} else {
 			t.pos = lastOK // missing digit after exponent
 		}
 	}
 
-	t.emit(FloatLit)
-	return tokenizeAnything
-
-backtrackEmitInt:
-	t.pos = lastOK
-	t.emit(IntLit)
+	if isFloat {
+		t.emit(FloatLit)
+	} else {
+		t.emit(IntLit)
+	}
 	return tokenizeAnything
 }

@@ -28,6 +28,8 @@ var testCases = []testCase{
 	{"0x123abc45def", []Token{{IntLit, "0x123abc45def"}}, false},
 	{"0x123ABC45DEF", []Token{{IntLit, "0x123ABC45DEF"}}, false},
 	{"0x123AbC45dEf", []Token{{IntLit, "0x123AbC45dEf"}}, false},
+	{"0x1e5", []Token{{IntLit, "0x1e5"}}, false},
+	{"-0x1E5", []Token{{IntLit, "-0x1E5"}}, false},
 
 	// Valid Octal IntLit.
 	{"0o0", []Token{{IntLit, "0o0"}}, false},
@@ -52,12 +54,25 @@ var testCases = []testCase{
 	{"-12.34E5", []Token{{FloatLit, "-12.34E5"}}, false},
 	{"12.34E-5", []Token{{FloatLit, "12.34E-5"}}, false},
 	{"12.34E+5", []Token{{FloatLit, "12.34E+5"}}, false},
+	{"0e0", []Token{{FloatLit, "0e0"}}, false},
+	{"-0e0", []Token{{FloatLit, "-0e0"}}, false},
+	{"1e5", []Token{{FloatLit, "1e5"}}, false},
+	{"-1e5", []Token{{FloatLit, "-1e5"}}, false},
+	{"1e+5", []Token{{FloatLit, "1e+5"}}, false},
+	{"1e-5", []Token{{FloatLit, "1e-5"}}, false},
+	{"-2E+3", []Token{{FloatLit, "-2E+3"}}, false},
+	{"420E-1", []Token{{FloatLit, "420E-1"}}, false},
+	{"1E5", []Token{{FloatLit, "1E5"}}, false},
 
 	// Partial numbers.
 	{"1x2345", []Token{{IntLit, "1"}, {Identifier, "x2345"}}, false},
 	{"0x", []Token{{IntLit, "0"}, {Identifier, "x"}}, false},
 	{"0o", []Token{{IntLit, "0"}, {Identifier, "o"}}, false},
+	{"0o7e5", []Token{{IntLit, "0o7"}, {Identifier, "e5"}}, false},
+	{"1e", []Token{{IntLit, "1"}, {Identifier, "e"}}, false},
+	{"1E", []Token{{IntLit, "1"}, {Identifier, "E"}}, false},
 	{"1.2e", []Token{{FloatLit, "1.2"}, {Identifier, "e"}}, false},
+	{"1.2Ea", []Token{{FloatLit, "1.2"}, {Identifier, "Ea"}}, false},
 
 	// Invalid numbers.
 	{"01234_5", nil, true},
@@ -66,6 +81,13 @@ var testCases = []testCase{
 	{"-", nil, true},
 	{"0.", nil, true},
 	{"0xaF.2", nil, true},
+	{"0x1e+5", nil, true},
+	{"1.e5", nil, true},
+	{"1e+", nil, true},
+	{"1e-", nil, true},
+	{"1E+", nil, true},
+	{"1E-", nil, true},
+	{"1e--5", nil, true},
 	{"1.2e-", nil, true},
 	{"1.2e+", nil, true},
 	{"1.2.3", nil, true},
@@ -75,6 +97,7 @@ var testCases = []testCase{
 	{"123..45", []Token{{IntLit, "123"}, {Range, ".."}, {IntLit, "45"}}, false},
 	{"0x1..45", []Token{{IntLit, "0x1"}, {Range, ".."}, {IntLit, "45"}}, false},
 	{"0o1..45", []Token{{IntLit, "0o1"}, {Range, ".."}, {IntLit, "45"}}, false},
+	{"1e5..2e5", []Token{{FloatLit, "1e5"}, {Range, ".."}, {FloatLit, "2e5"}}, false},
 
 	// Supported keywords.
 	{"array", []Token{{Array, "array"}}, false},
