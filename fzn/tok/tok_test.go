@@ -166,6 +166,14 @@ var testCases = []testCase{
 		want:  []Token{{Comment, "%% comment 1"}, {Comment, "%% comment 2"}},
 	},
 
+	// Empty and whitespace-only inputs.
+	{"", nil, false},
+	{"   \t\n  ", nil, false},
+
+	// NUL bytes must not be mistaken for EOF.
+	{"\x00", nil, true},
+	{"a\x00b", nil, true},
+
 	// Sample instructions.
 	{
 		input: "  var  bool: X_VAR_::foo :: bar = Y_VAR_;",

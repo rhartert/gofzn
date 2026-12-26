@@ -3,15 +3,18 @@
 package tok
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 )
 
-const eof = rune(0)
+const eof = rune(-1)
 
 //go:generate stringer -type=Type
+
+// Type identifies the lexical category of a FlatZinc token.
 type Type int
 
 const (
@@ -50,6 +53,7 @@ const (
 	Var
 )
 
+// Token represents a single FlatZinc lexical token with its Type and raw source Value.
 type Token struct {
 	Type  Type
 	Value string
@@ -59,6 +63,8 @@ func (t Token) String() string {
 	return fmt.Sprintf("Token{%s %q}", t.Type, t.Value)
 }
 
+// Tokenizer scans FlatZinc source text into a sequence of lexical tokens.
+// A Tokenizer instance can be reused across multiple calls to Tokenize.
 type Tokenizer struct {
 	input  string  // the string being tokenized
 	start  int     // start position of the token being parsed
@@ -79,7 +85,7 @@ func (t *Tokenizer) Tokenize(input string) ([]Token, error) {
 	// If a parsing error occurred, the last token will be an Error token with
 	// the error message as value.
 	if last := len(t.tokens) - 1; last >= 0 && t.tokens[last].Type == Error {
-		return nil, fmt.Errorf(t.tokens[last].Value)
+		return nil, errors.New(t.tokens[last].Value)
 	}
 	return t.tokens, nil
 }
@@ -241,7 +247,7 @@ func tokenizeComment(t *Tokenizer) stateFn {
 	}
 }
 
-// tokenizeAnnotation parses a AnnStart token.
+// tokenizeAnnotation parses an AnnStart token.
 func tokenizeAnnotation(t *Tokenizer) stateFn {
 	t.pos += len("::")
 	t.emit(AnnStart)
@@ -337,7 +343,7 @@ var keywords = map[string]Type{
 	"xor":        Error,
 }
 
-// tokenizeIdentifierOrKeyword parses either a tIdentifier token or one of the
+// tokenizeIdentifierOrKeyword parses either an Identifier token or one of the
 // reserved keyword tokens defined in keywords.
 func tokenizeIdentifierOrKeyword(t *Tokenizer) stateFn {
 	r := t.next()
@@ -382,7 +388,7 @@ func tokenizeNumber(t *Tokenizer) stateFn {
 	}
 
 	// Parsing FlatZinc numbers requires either a two-runes look ahead or
-	// bactkracking (see "0x" or "1.2Ea"). The function relies on lastOK to
+	// backtracking (see "0x" or "1.2Ea"). The function relies on lastOK to
 	// keep track of the last rune at which the current run was a valid number.
 	// This enables easy backtracking by resetting the t.pos to lastOK.
 	lastOK := t.pos
@@ -407,7 +413,7 @@ func tokenizeNumber(t *Tokenizer) stateFn {
 	t.acceptRun(digits)
 
 	// This point marks the end of IntLit. The rest of the function attempts
-	// to keep parsing the stream of runes to build a FloatInt. If it fails,
+	// to keep parsing the stream of runes to build a FloatLit. If it fails,
 	// it backtracks and emits an IntLit.
 	lastOK = t.pos
 
