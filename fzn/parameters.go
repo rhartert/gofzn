@@ -30,7 +30,7 @@ func isParamDeclaration(p *parser) bool {
 	case tok.Set:
 		return true
 	case tok.Array:
-		return p.lookAhead(7).Type != tok.Var
+		return !isArrayOfVar(p)
 	default:
 		return false
 	}
