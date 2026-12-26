@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/rhartert/gofzn/fzn/tok"
-	"github.com/rhartert/ptr"
 )
 
 func TestParse_multilineAndComments(t *testing.T) {
@@ -68,7 +67,7 @@ solve
 						Identifier: "coeffs",
 						Type:       ParTypeInt,
 						Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
-						Literals:   []Literal{{Int: ptr.Of(10)}, {Int: ptr.Of(20)}},
+						Literals:   []Literal{{Int: new(10)}, {Int: new(20)}},
 					},
 				},
 				VarDeclarations: []VarDeclaration{
@@ -82,20 +81,20 @@ solve
 							{
 								Identifier: "mzn_path",
 								Parameters: [][]AnnParam{
-									{{StringLit: ptr.Of(`dir/file;name"quoted\;end%notcomment\`)}},
+									{{StringLit: new(`dir/file;name"quoted\;end%notcomment\`)}},
 								},
 							},
 							{Identifier: "output_var"},
 						},
-						Exprs: []BasicExpr{{Literal: Literal{Int: ptr.Of(3)}}},
+						Exprs: []BasicExpr{{Literal: Literal{Int: new(3)}}},
 					},
 				},
 				Constraints: []Constraint{
 					{
 						Identifier: "my_pred",
 						Expressions: []Expr{
-							{Expr: ptr.Of(BasicExpr{Identifier: "x"})},
-							{Exprs: []BasicExpr{{Identifier: "x"}, {Literal: Literal{Int: ptr.Of(2)}}}},
+							{Expr: new(BasicExpr{Identifier: "x"})},
+							{Exprs: []BasicExpr{{Identifier: "x"}, {Literal: Literal{Int: new(2)}}}},
 						},
 						Annotations: []Annotation{{Identifier: "domain"}},
 					},
@@ -111,9 +110,9 @@ solve
 									{{Annotation: &Annotation{
 										Identifier: "int_search",
 										Parameters: [][]AnnParam{
-											{{VarID: ptr.Of("x")}},
-											{{VarID: ptr.Of("first_fail")}},
-											{{VarID: ptr.Of("indomain_min")}},
+											{{VarID: new("x")}},
+											{{VarID: new("first_fail")}},
+											{{VarID: new("indomain_min")}},
 										},
 									}}},
 								},
@@ -136,7 +135,7 @@ solve
 					{
 						Identifier: "x",
 						Variable:   Variable{Type: VarTypeIntRange},
-						Exprs:      []BasicExpr{{Literal: Literal{Int: ptr.Of(1)}}},
+						Exprs:      []BasicExpr{{Literal: Literal{Int: new(1)}}},
 					},
 				},
 				SolveGoals: []SolveGoal{{SolveMethod: SolveMethodSatisfy}},
@@ -184,7 +183,7 @@ func TestParse_longLineExceedsScannerLimit(t *testing.T) {
 			b.WriteString(", ")
 		}
 		fmt.Fprintf(&b, "%d", i)
-		wantLits[i] = Literal{Int: ptr.Of(i)}
+		wantLits[i] = Literal{Int: new(i)}
 	}
 	b.WriteString("];\n")
 
