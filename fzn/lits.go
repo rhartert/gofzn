@@ -3,6 +3,7 @@ package fzn
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/rhartert/gofzn/fzn/tok"
 )
@@ -131,7 +132,61 @@ func parseStringLit(p *parser) (string, error) {
 	if t.Type != tok.StringLit {
 		return "", fmt.Errorf("not a string token %s", t)
 	}
-	return t.Value, nil
+	s, err := unquoteStringLit(t.Value)
+	if err != nil {
+		return "", fmt.Errorf("invalid StringLit token %s: %w", t, err)
+	}
+	return s, nil
+}
+
+func unquoteStringLit(raw string) (string, error) {
+	if len(raw) < 2 || raw[0] != '"' || raw[len(raw)-1] != '"' {
+		return "", fmt.Errorf("string literal must be enclosed in double quotes")
+	}
+	inner := raw[1 : len(raw)-1]
+	var b strings.Builder
+	b.Grow(len(inner))
+	for i := 0; i < len(inner); i++ {
+		c := inner[i]
+		switch c {
+		case '"':
+			return "", fmt.Errorf("unescaped quote in string literal")
+		case '\n':
+			return "", fmt.Errorf("unescaped newline in string literal")
+		case '\\':
+			i++
+			if i >= len(inner) {
+				return "", fmt.Errorf("unterminated escape sequence")
+			}
+			switch inner[i] {
+			case '"':
+				b.WriteByte('"')
+			case '\'':
+				b.WriteByte('\'')
+			case '\\':
+				b.WriteByte('\\')
+			case 'n':
+				b.WriteByte('\n')
+			case 't':
+				b.WriteByte('\t')
+			case 'r':
+				b.WriteByte('\r')
+			case 'b':
+				b.WriteByte('\b')
+			case 'f':
+				b.WriteByte('\f')
+			case 'v':
+				b.WriteByte('\v')
+			case 'a':
+				b.WriteByte('\a')
+			default:
+				return "", fmt.Errorf("invalid escape sequence \\%c", inner[i])
+			}
+		default:
+			b.WriteByte(c)
+		}
+	}
+	return b.String(), nil
 }
 
 func isIdentifier(p *parser) bool {
