@@ -96,15 +96,48 @@ func parseBoolLit(p *parser) (bool, error) {
 }
 
 // parseIntLit parses an int. The function expects the parser to be positioned
-// on a tIntLit token.
+// on an IntLit token.
 func parseIntLit(p *parser) (int, error) {
 	t := p.next()
 	if t.Type != tok.IntLit {
 		return 0, fmt.Errorf("not a IntLit token %s", t)
 	}
-	i, err := strconv.ParseInt(t.Value, 0, 0)
+	i, err := parseIntValue(t.Value)
 	if err != nil {
 		return 0, fmt.Errorf("invalid IntLit token %s: %w", t, err)
+	}
+	return i, nil
+}
+
+func parseIntValue(s string) (int, error) {
+	if s == "" {
+		return 0, fmt.Errorf("empty integer literal")
+	}
+
+	neg := ""
+	rest := s
+	if rest[0] == '-' {
+		neg = "-"
+		rest = rest[1:]
+	}
+
+	base := 10
+	switch {
+	case strings.HasPrefix(rest, "0x"):
+		base = 16
+		rest = rest[2:]
+	case strings.HasPrefix(rest, "0o"):
+		base = 8
+		rest = rest[2:]
+	}
+
+	if rest == "" || rest[0] == '+' || rest[0] == '-' {
+		return 0, fmt.Errorf("invalid integer literal %q", s)
+	}
+
+	i, err := strconv.ParseInt(neg+rest, base, 0)
+	if err != nil {
+		return 0, err
 	}
 	return int(i), nil
 }
