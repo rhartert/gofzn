@@ -277,6 +277,64 @@ func TestTokenizer_Tokenize(t *testing.T) {
 	}
 }
 
+func TestTokenizer_TokenizeNoAliasing(t *testing.T) {
+	var tz Tokenizer
+
+	first, err := tz.Tokenize("var int: x = 1;")
+	if err != nil {
+		t.Fatalf("first Tokenize unexpected error: %v", err)
+	}
+	wantFirst := []Token{
+		{Var, "var"},
+		{IntType, "int"},
+		{Colon, ":"},
+		{Identifier, "x"},
+		{Assign, "="},
+		{IntLit, "1"},
+		{EOI, ";"},
+		{EOF, ""},
+	}
+
+	// Second call reuses the same Tokenizer and must not overwrite first.
+	second, err := tz.Tokenize("solve satisfy;")
+	if err != nil {
+		t.Fatalf("second Tokenize unexpected error: %v", err)
+	}
+	wantSecond := []Token{
+		{Solve, "solve"},
+		{Satisfy, "satisfy"},
+		{EOI, ";"},
+		{EOF, ""},
+	}
+
+	// An error call must not corrupt previously returned slices either.
+	if _, err := tz.Tokenize("if"); err == nil {
+		t.Fatalf("third Tokenize: want error, got nil")
+	}
+
+	// A subsequent valid call after an error must succeed and stay isolated.
+	third, err := tz.Tokenize("1 .. 5")
+	if err != nil {
+		t.Fatalf("fourth Tokenize unexpected error: %v", err)
+	}
+	wantThird := []Token{
+		{IntLit, "1"},
+		{Range, ".."},
+		{IntLit, "5"},
+		{EOF, ""},
+	}
+
+	if diff := cmp.Diff(wantFirst, first); diff != "" {
+		t.Errorf("first slice mutated after reuse (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(wantSecond, second); diff != "" {
+		t.Errorf("second slice mutated after reuse (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(wantThird, third); diff != "" {
+		t.Errorf("third slice mismatch (-want +got):\n%s", diff)
+	}
+}
+
 func TestToken_String(t *testing.T) {
 	testCases := []struct {
 		token Token
