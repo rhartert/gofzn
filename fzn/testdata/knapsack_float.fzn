@@ -1,0 +1,49 @@
+% Continuous and mixed-integer knapsack optimization model.
+predicate fzn_float_lin_le_reif(
+  array [1..3] of float: as,
+  array [int] of var float: bs,
+  float: c,
+  var bool: r
+);
+
+% Scalar and array parameters including scientific notation and booleans.
+bool: use_scaling = true;
+array [1..3] of bool: mandatory = [true, false, true];
+float: capacity = 1e5;
+float: scale_factor = 420E-1;
+array [1..3] of float: weights = [1.5, 2.25e2, -3.5E-1];
+
+% Variables of float, bool, int, and leading-underscore identifiers.
+var bool: active = true;
+var bool: fallback;
+var int: count;
+var int: count_alias = count;
+var float: free_flow;
+var 0.1..0.5: ratio_a :: output_var;
+var 0.1..0.5: ratio_b :: output_var;
+var 0.0..1e5: _objective :: output_var :: is_defined_var;
+
+array [1..3] of var float: alloc
+  :: output_array([1..3])
+  = [ratio_a, ratio_b, free_flow];
+
+% Constraints with string and nested annotations.
+constraint fzn_float_lin_le_reif(
+  weights,
+  alloc,
+  capacity,
+  active
+) :: mzn_path("knapsack.mzn|24|3;sub:1");
+
+constraint float_lin_eq(
+  [1.0, 2.0, -1.0],
+  [ratio_a, ratio_b, _objective],
+  0.0
+) :: defines_var(_objective);
+
+solve
+  :: seq_search([
+    float_search([ratio_a, ratio_b], input_order, indomain_split, complete),
+    bool_search([active, fallback], first_fail, indomain_min, complete)
+  ])
+  minimize _objective;
