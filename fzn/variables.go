@@ -47,9 +47,17 @@ func parseVarDeclaration(p *parser) (v *VarDeclaration, err error) {
 	}
 
 	if p.nextIf(tok.Assign) {
-		v.Exprs, err = parseArrayLit(p)
-		if err != nil {
-			return nil, fmt.Errorf("error parsing variable expressions: %w", err)
+		if v.Array != nil {
+			v.Exprs, err = parseArrayLit(p)
+			if err != nil {
+				return nil, fmt.Errorf("error parsing variable expressions: %w", err)
+			}
+		} else {
+			be, err := parseBasicExpr(p)
+			if err != nil {
+				return nil, fmt.Errorf("error parsing variable expression: %w", err)
+			}
+			v.Exprs = []BasicExpr{be}
 		}
 	}
 
