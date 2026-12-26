@@ -24,8 +24,28 @@ type parser struct {
 	pos     int
 }
 
-// next returns the next token or a tEOF token if there's no token left.
+type handlerError struct {
+	err error
+}
+
+func (e *handlerError) Error() string {
+	return e.err.Error()
+}
+
+func (e *handlerError) Unwrap() error {
+	return e.err
+}
+
+// skipComments advances p.pos past any Comment tokens.
+func (p *parser) skipComments() {
+	for p.pos < len(p.tokens) && p.tokens[p.pos].Type == tok.Comment {
+		p.pos++
+	}
+}
+
+// next returns the next non-comment token or an EOF token if there's no token left.
 func (p *parser) next() tok.Token {
+	p.skipComments()
 	if p.pos >= len(p.tokens) {
 		return tok.Token{Type: tok.EOF}
 	}
@@ -33,8 +53,9 @@ func (p *parser) next() tok.Token {
 	return p.tokens[p.pos-1]
 }
 
-// nextIf returns true and consumes the next token iff it is of type tt.
+// nextIf returns true and consumes the next non-comment token iff it is of type tt.
 func (p *parser) nextIf(tt tok.Type) bool {
+	p.skipComments()
 	if p.pos >= len(p.tokens) {
 		return tt == tok.EOF
 	}
@@ -45,12 +66,21 @@ func (p *parser) nextIf(tt tok.Type) bool {
 	return false
 }
 
-// lookAhead returns the token at n positions from the current position without
+// lookAhead returns the n-th non-comment token from the current position without
 // impacting the result of p.next. In particular, lookAhead(0) peeks at the
-// next token without consuming it.
+// next non-comment token without consuming it.
 func (p *parser) lookAhead(n int) tok.Token {
-	if i := p.pos + n; i < len(p.tokens) {
-		return p.tokens[i]
+	if n < 0 {
+		return tok.Token{Type: tok.EOF}
+	}
+	for i := p.pos; i < len(p.tokens); i++ {
+		if p.tokens[i].Type == tok.Comment {
+			continue
+		}
+		if n == 0 {
+			return p.tokens[i]
+		}
+		n--
 	}
 	return tok.Token{Type: tok.EOF}
 }
@@ -61,18 +91,13 @@ func (p *parser) lookAhead(n int) tok.Token {
 func (p *parser) parse() error {
 	for p.lookAhead(0).Type != tok.EOF {
 		switch {
-		case isComment(p):
-			_, err := parseComment(p) // drop comments
-			if err != nil {
-				return err
-			}
 		case isPredicate(p):
 			pred, err := parsePredicate(p)
 			if err != nil {
 				return err
 			}
 			if err := p.handler.HandlePredicate(pred); err != nil {
-				return err
+				return &handlerError{err: err}
 			}
 		case isParamDeclaration(p):
 			param, err := parseParamDeclaration(p)
@@ -80,7 +105,7 @@ func (p *parser) parse() error {
 				return err
 			}
 			if err := p.handler.HandleParamDeclaration(param); err != nil {
-				return err
+				return &handlerError{err: err}
 			}
 		case isVarDeclaration(p):
 			v, err := parseVarDeclaration(p)
@@ -88,7 +113,7 @@ func (p *parser) parse() error {
 				return err
 			}
 			if err := p.handler.HandleVarDeclaration(v); err != nil {
-				return err
+				return &handlerError{err: err}
 			}
 		case isConstraint(p):
 			c, err := parseConstraint(p)
@@ -96,7 +121,7 @@ func (p *parser) parse() error {
 				return err
 			}
 			if err := p.handler.HandleConstraint(c); err != nil {
-				return err
+				return &handlerError{err: err}
 			}
 		case isSolveGoal(p):
 			s, err := parseSolveGoal(p)
@@ -104,7 +129,7 @@ func (p *parser) parse() error {
 				return err
 			}
 			if err := p.handler.HandleSolveGoal(s); err != nil {
-				return err
+				return &handlerError{err: err}
 			}
 		default:
 			return fmt.Errorf("unrecognized instruction")

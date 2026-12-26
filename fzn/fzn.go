@@ -3,6 +3,8 @@ package fzn
 
 import (
 	"bufio"
+	"bytes"
+	"errors"
 	"fmt"
 	"io"
 
@@ -52,33 +54,141 @@ type Handler interface {
 // variable declaration will be parsed successfully despite having an invalid
 // domain:
 //
-//	var 10..0: X; // semantically invalid domain
+//	var 10..0: X; % semantically invalid domain
 //
 // It is the responsibility of the given Handler's implementation to validate
-// the model's semantic to meet its need.
+// the model's semantics to meet its needs.
 func Parse(reader io.Reader, handler Handler) error {
+	if reader == nil {
+		return fmt.Errorf("reader must not be nil")
+	}
+	if handler == nil {
+		return fmt.Errorf("handler must not be nil")
+	}
+
 	tokenizer := tok.Tokenizer{}
-	scanner := bufio.NewScanner(reader)
+	sr := newStatementReader(reader)
 
-	i := 0 // line number
-	for scanner.Scan() {
-		i++
-
-		line := scanner.Text()
-		tokens, err := tokenizer.Tokenize(line)
+	for {
+		stmt, line, err := sr.next()
 		if err != nil {
-			return fmt.Errorf("tokenizer error at line %d: %w", i, err)
+			if errors.Is(err, io.EOF) {
+				return nil
+			}
+			return fmt.Errorf("error reading FlatZinc model: %w", err)
+		}
+
+		tokens, err := tokenizer.Tokenize(stmt)
+		if err != nil {
+			return fmt.Errorf("tokenizer error at line %d: %w", line, err)
 		}
 		if err := parseInstruction(tokens, handler); err != nil {
-			return fmt.Errorf("parser error at line %d: %w", i, err)
+			var hErr *handlerError
+			if errors.As(err, &hErr) {
+				return fmt.Errorf("handler error at line %d: %w", line, hErr.err)
+			}
+			return fmt.Errorf("parser error at line %d: %w", line, err)
 		}
 	}
+}
 
-	if err := scanner.Err(); err != nil {
-		return fmt.Errorf("error reading FlatZinc model: %w", err)
+type statementReader struct {
+	r    *bufio.Reader
+	line int
+	buf  bytes.Buffer
+}
+
+func newStatementReader(r io.Reader) *statementReader {
+	br, ok := r.(*bufio.Reader)
+	if !ok {
+		br = bufio.NewReader(r)
 	}
+	return &statementReader{
+		r:    br,
+		line: 1,
+	}
+}
 
-	return nil
+// next reads the next semicolon-terminated FlatZinc statement (or any trailing
+// non-empty content before EOF), skipping leading whitespace and comments.
+// It ignores semicolons inside double-quoted string literals (respecting
+// backslash escapes) and inside '%' line comments.
+func (sr *statementReader) next() (string, int, error) {
+	sr.buf.Reset()
+	inString := false
+	escaped := false
+	inComment := false
+	startLine := 0
+
+	for {
+		b, err := sr.r.ReadByte()
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				if sr.buf.Len() > 0 {
+					return sr.buf.String(), startLine, nil
+				}
+				return "", 0, io.EOF
+			}
+			return "", 0, err
+		}
+
+		// Skip leading whitespace and full-line comments before a statement starts.
+		if sr.buf.Len() == 0 {
+			if inComment {
+				if b == '\n' {
+					sr.line++
+					inComment = false
+				}
+				continue
+			}
+			switch b {
+			case ' ', '\t', '\r':
+				continue
+			case '\n':
+				sr.line++
+				continue
+			case '%':
+				inComment = true
+				continue
+			}
+			startLine = sr.line
+		}
+
+		sr.buf.WriteByte(b)
+
+		if inComment {
+			if b == '\n' {
+				sr.line++
+				inComment = false
+			}
+			continue
+		}
+
+		if inString {
+			if b == '\n' {
+				sr.line++
+			}
+			if escaped {
+				escaped = false
+			} else if b == '\\' {
+				escaped = true
+			} else if b == '"' {
+				inString = false
+			}
+			continue
+		}
+
+		switch b {
+		case '\n':
+			sr.line++
+		case '%':
+			inComment = true
+		case '"':
+			inString = true
+		case ';':
+			return sr.buf.String(), startLine, nil
+		}
+	}
 }
 
 // modelBuilder wraps Model to implement the Handler interface.
