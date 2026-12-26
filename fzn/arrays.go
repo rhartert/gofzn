@@ -61,7 +61,7 @@ func parseArrayOf(p *parser, requireIndexSet bool) (*Array, error) {
 
 func parseArrayLit(p *parser) ([]BasicExpr, error) {
 	if tt := p.next().Type; tt != tok.ArrayStart {
-		return nil, fmt.Errorf("array literal should start with tArrayStart, got %s", tt)
+		return nil, fmt.Errorf("array literal should start with ArrayStart, got %s", tt)
 	}
 
 	bes := make([]BasicExpr, 0, 8)

@@ -229,7 +229,7 @@ type failingHandler struct {
 	solveErr  error
 }
 
-func (h *failingHandler) HandlePredicate(*Predicate) error              { return h.predErr }
+func (h *failingHandler) HandlePredicate(*Predicate) error               { return h.predErr }
 func (h *failingHandler) HandleParamDeclaration(*ParamDeclaration) error { return h.paramErr }
 func (h *failingHandler) HandleVarDeclaration(*VarDeclaration) error     { return h.varErr }
 func (h *failingHandler) HandleConstraint(*Constraint) error             { return h.constrErr }

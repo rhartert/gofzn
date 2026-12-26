@@ -27,6 +27,7 @@ type ParamDeclaration struct {
 //go:generate stringer -type=ParType
 type ParType int
 
+// Supported FlatZinc parameter types.
 const (
 	ParTypeUnknown ParType = iota
 	ParTypeInt
@@ -56,6 +57,7 @@ type Variable struct {
 //go:generate stringer -type=VarType
 type VarType int
 
+// Supported FlatZinc variable types.
 const (
 	VarTypeUnknown VarType = iota
 	VarTypeIntRange
@@ -84,6 +86,7 @@ type Expr struct {
 //go:generate stringer -type=SolveMethod
 type SolveMethod int
 
+// Supported FlatZinc solve methods.
 const (
 	SolveMethodSatisfy SolveMethod = iota
 	SolveMethodMinimize
@@ -130,14 +133,14 @@ type Literal struct {
 
 // SetIntLit is a set of int in FlatZinc.
 type SetIntLit struct {
-	// Values is set represented as a list of continuous range of integers.
+	// Values is a set represented as a list of continuous ranges of integers.
 	// For example, set {1, 2, 3, 5} is represented as [[1, 3], [5, 5]].
 	Values [][]int
 }
 
 // SetFloatLit is a set of float in FlatZinc.
 type SetFloatLit struct {
-	// Values is a set represented as a list of continuous range of floats.
+	// Values is a set represented as a list of continuous ranges of floats.
 	// For example float set [[1.0, 2.0], [3.0, 3.0]] contains all the floats
 	// between 1.0 and 2.0 (inclusive) and 3.0.
 	Values [][]float64
@@ -148,7 +151,7 @@ type Array struct {
 	IndexSet *IndexSet
 }
 
-// IndexSet is a range of integer from Start to End (inclusive).
+// IndexSet is a range of integers from Start to End (inclusive).
 type IndexSet struct {
 	Start, End int
 }

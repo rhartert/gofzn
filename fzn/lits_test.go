@@ -10,66 +10,74 @@ import (
 
 func TestParserInstruction_parseBoolLit(t *testing.T) {
 	testCases := []struct {
+		desc    string
 		tokens  []tok.Token
 		want    bool
 		wantErr bool
 	}{
 		{
+			desc:    "nil tokens",
 			tokens:  nil,
 			wantErr: true,
 		},
 		{
+			desc:    "empty tokens",
 			tokens:  []tok.Token{},
 			wantErr: true,
 		},
 		{
+			desc:    "EOF token",
 			tokens:  []tok.Token{{Type: tok.EOF}},
 			wantErr: true,
 		},
 		{
+			desc:    "EOI token",
 			tokens:  []tok.Token{{Type: tok.EOI}},
 			wantErr: true,
 		},
 		{
+			desc:    "empty BoolLit value",
 			tokens:  []tok.Token{{Type: tok.BoolLit}},
 			wantErr: true,
 		},
 		{
-			tokens:  []tok.Token{{Type: tok.BoolLit}},
-			wantErr: true,
-		},
-		{
+			desc:    "wrong token type",
 			tokens:  []tok.Token{{Type: tok.IntLit, Value: "true"}},
 			wantErr: true,
 		},
 		{
+			desc:    "invalid BoolLit value",
 			tokens:  []tok.Token{{Type: tok.BoolLit, Value: "foo"}},
 			wantErr: true,
 		},
 		{
+			desc:   "true",
 			tokens: []tok.Token{{Type: tok.BoolLit, Value: "true"}},
 			want:   true,
 		},
 		{
+			desc:   "false",
 			tokens: []tok.Token{{Type: tok.BoolLit, Value: "false"}},
 			want:   false,
 		},
 	}
 
 	for _, tc := range testCases {
-		p := &parser{tokens: tc.tokens}
+		t.Run(tc.desc, func(t *testing.T) {
+			p := &parser{tokens: tc.tokens}
 
-		got, gotErr := parseBoolLit(p)
+			got, gotErr := parseBoolLit(p)
 
-		if tc.wantErr && gotErr == nil {
-			t.Errorf("parseBoolLit: want error, got nil")
-		}
-		if !tc.wantErr && gotErr != nil {
-			t.Errorf("parseBoolLit: want no error, got %s", gotErr)
-		}
-		if tc.want != got {
-			t.Errorf("parseBoolLit: want %v, got %v", tc.want, got)
-		}
+			if tc.wantErr && gotErr == nil {
+				t.Errorf("parseBoolLit: want error, got nil")
+			}
+			if !tc.wantErr && gotErr != nil {
+				t.Errorf("parseBoolLit: want no error, got %s", gotErr)
+			}
+			if tc.want != got {
+				t.Errorf("parseBoolLit: want %v, got %v", tc.want, got)
+			}
+		})
 	}
 }
 
@@ -263,123 +271,147 @@ func TestParserInstruction_parseIntLit(t *testing.T) {
 
 func TestParserInstruction_parseFloatLit(t *testing.T) {
 	testCases := []struct {
+		desc    string
 		tokens  []tok.Token
 		want    float64
 		wantErr bool
 	}{
 		{
+			desc:    "nil tokens",
 			tokens:  nil,
 			wantErr: true,
 		},
 		{
+			desc:    "empty tokens",
 			tokens:  []tok.Token{},
 			wantErr: true,
 		},
 		{
+			desc:    "EOF token",
 			tokens:  []tok.Token{{Type: tok.EOF}},
 			wantErr: true,
 		},
 		{
+			desc:    "EOI token",
 			tokens:  []tok.Token{{Type: tok.EOI}},
 			wantErr: true,
 		},
 		{
+			desc:    "wrong token type",
 			tokens:  []tok.Token{{Type: tok.BoolLit}},
 			wantErr: true,
 		},
 		{
+			desc:    "empty value",
 			tokens:  []tok.Token{{Type: tok.FloatLit}},
 			wantErr: true,
 		},
 		{
+			desc:    "non-numeric",
 			tokens:  []tok.Token{{Type: tok.FloatLit, Value: "foo"}},
 			wantErr: true,
 		},
 		{
+			desc:    "trailing letters",
 			tokens:  []tok.Token{{Type: tok.FloatLit, Value: "42foo"}},
 			wantErr: true,
 		},
 		{
+			desc:   "decimal float",
 			tokens: []tok.Token{{Type: tok.FloatLit, Value: "42.0"}},
 			want:   42,
 		},
 		{
+			desc:   "uppercase exponent without decimal",
 			tokens: []tok.Token{{Type: tok.FloatLit, Value: "420E-1"}},
 			want:   42,
 		},
 		{
+			desc:   "lowercase exponent with decimal",
 			tokens: []tok.Token{{Type: tok.FloatLit, Value: "0.042e3"}},
 			want:   42,
 		},
 	}
 
 	for _, tc := range testCases {
-		p := &parser{tokens: tc.tokens}
+		t.Run(tc.desc, func(t *testing.T) {
+			p := &parser{tokens: tc.tokens}
 
-		got, gotErr := parseFloatLit(p)
+			got, gotErr := parseFloatLit(p)
 
-		if tc.wantErr && gotErr == nil {
-			t.Errorf("parseFloatLit: want error, got nil")
-		}
-		if !tc.wantErr && gotErr != nil {
-			t.Errorf("parseFloatLit: want no error, got %s", gotErr)
-		}
-		if tc.want != got {
-			t.Errorf("parseFloatLit: want %f, got %f", tc.want, got)
-		}
+			if tc.wantErr && gotErr == nil {
+				t.Errorf("parseFloatLit: want error, got nil")
+			}
+			if !tc.wantErr && gotErr != nil {
+				t.Errorf("parseFloatLit: want no error, got %s", gotErr)
+			}
+			if tc.want != got {
+				t.Errorf("parseFloatLit: want %f, got %f", tc.want, got)
+			}
+		})
 	}
 }
 
 func TestParserInstruction_parseIdentifier(t *testing.T) {
 	testCases := []struct {
+		desc    string
 		tokens  []tok.Token
 		want    string
 		wantErr bool
 	}{
 		{
+			desc:    "nil tokens",
 			tokens:  nil,
 			wantErr: true,
 		},
 		{
+			desc:    "empty tokens",
 			tokens:  []tok.Token{},
 			wantErr: true,
 		},
 		{
+			desc:    "EOF token",
 			tokens:  []tok.Token{{Type: tok.EOF}},
 			wantErr: true,
 		},
 		{
+			desc:    "EOI token",
 			tokens:  []tok.Token{{Type: tok.EOI}},
 			wantErr: true,
 		},
 		{
+			desc:    "wrong token type",
 			tokens:  []tok.Token{{Type: tok.BoolLit}},
 			wantErr: true,
 		},
 		{
+			desc:    "empty identifier",
 			tokens:  []tok.Token{{Type: tok.Identifier, Value: ""}},
 			wantErr: true,
 		},
 		{
+			desc:   "valid identifier",
 			tokens: []tok.Token{{Type: tok.Identifier, Value: "foo_bar42_"}},
 			want:   "foo_bar42_",
 		},
 	}
 
 	for _, tc := range testCases {
-		p := &parser{tokens: tc.tokens}
+		t.Run(tc.desc, func(t *testing.T) {
+			p := &parser{tokens: tc.tokens}
 
-		got, gotErr := parseIdentifier(p)
+			got, gotErr := parseIdentifier(p)
 
-		if tc.wantErr && gotErr == nil {
-			t.Errorf("parseIdentifier: want error, got nil")
-		}
-		if !tc.wantErr && gotErr != nil {
-			t.Errorf("parseIdentifier: want no error, got %s", gotErr)
-		}
-		if tc.want != got {
-			t.Errorf("parseIdentifier: want %s, got %s", tc.want, got)
-		}
+			if tc.wantErr && gotErr == nil {
+				t.Errorf("parseIdentifier: want error, got nil")
+			}
+			if !tc.wantErr && gotErr != nil {
+				t.Errorf("parseIdentifier: want no error, got %s", gotErr)
+			}
+			if tc.want != got {
+				t.Errorf("parseIdentifier: want %s, got %s", tc.want, got)
+			}
+		})
 	}
 }
 
