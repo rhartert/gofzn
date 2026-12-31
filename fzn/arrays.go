@@ -10,23 +10,39 @@ import (
 // "array [...] of var ..." declaration by scanning past the matching ']'
 // and 'of' keyword.
 func isArrayOfVar(p *parser) bool {
-	if p.lookAhead(0).Type != tok.Array || p.lookAhead(1).Type != tok.ArrayStart {
+	i := p.pos
+	nextType := func() tok.Type {
+		for i < len(p.tokens) {
+			tt := p.tokens[i].Type
+			i++
+			if tt != tok.Comment {
+				return tt
+			}
+		}
+		return tok.EOF
+	}
+
+	if nextType() != tok.Array {
+		return false
+	}
+	if nextType() != tok.ArrayStart {
 		return false
 	}
 	depth := 1
-	for i := 2; ; i++ {
-		switch p.lookAhead(i).Type {
+	for depth > 0 {
+		switch nextType() {
 		case tok.EOF:
 			return false
 		case tok.ArrayStart:
 			depth++
 		case tok.ArrayEnd:
 			depth--
-			if depth == 0 {
-				return p.lookAhead(i+1).Type == tok.Of && p.lookAhead(i+2).Type == tok.Var
-			}
 		}
 	}
+	if nextType() != tok.Of {
+		return false
+	}
+	return nextType() == tok.Var
 }
 
 func parseArrayOf(p *parser, requireIndexSet bool) (*Array, error) {
@@ -64,7 +80,11 @@ func parseArrayLit(p *parser) ([]BasicExpr, error) {
 		return nil, fmt.Errorf("array literal should start with ArrayStart, got %s", tt)
 	}
 
-	bes := make([]BasicExpr, 0, 8)
+	if p.nextIf(tok.ArrayEnd) {
+		return []BasicExpr{}, nil
+	}
+
+	bes := make([]BasicExpr, 0, 4)
 	for !p.nextIf(tok.ArrayEnd) {
 		be, err := parseBasicExpr(p)
 		if err != nil {

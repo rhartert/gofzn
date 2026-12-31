@@ -31,8 +31,12 @@ func parseAnnotation(p *parser) (Annotation, error) {
 	if !p.nextIf(tok.TupleStart) {
 		return a, nil
 	}
+	if p.nextIf(tok.TupleEnd) {
+		a.Parameters = [][]AnnParam{}
+		return a, nil
+	}
 
-	a.Parameters = make([][]AnnParam, 0, 8)
+	a.Parameters = make([][]AnnParam, 0, 1)
 	for !p.nextIf(tok.TupleEnd) {
 		ae, err := parseAnnParams(p)
 		if err != nil {
@@ -54,7 +58,7 @@ func parseAnnParams(p *parser) ([]AnnParam, error) {
 		if err != nil {
 			return nil, err
 		}
-		return []AnnParam{*ae}, nil
+		return []AnnParam{ae}, nil
 	}
 
 	aes := []AnnParam{}
@@ -63,7 +67,7 @@ func parseAnnParams(p *parser) ([]AnnParam, error) {
 		if err != nil {
 			return nil, err
 		}
-		aes = append(aes, *ae)
+		aes = append(aes, ae)
 
 		if !p.nextIf(tok.Comma) && p.lookAhead(0).Type != tok.ArrayEnd {
 			return nil, fmt.Errorf("missing comma")
@@ -73,34 +77,34 @@ func parseAnnParams(p *parser) ([]AnnParam, error) {
 	return aes, nil
 }
 
-func parseAnnParam(p *parser) (*AnnParam, error) {
+func parseAnnParam(p *parser) (AnnParam, error) {
 	switch {
 	case isLiteral(p):
 		ble, err := parseLiteral(p)
 		if err != nil {
-			return nil, err
+			return AnnParam{}, err
 		}
-		return &AnnParam{Literal: &ble}, nil
+		return AnnParam{Literal: &ble}, nil
 	case isIdentifier(p):
 		if p.lookAhead(1).Type == tok.TupleStart {
 			a, err := parseAnnotation(p)
 			if err != nil {
-				return nil, err
+				return AnnParam{}, err
 			}
-			return &AnnParam{Annotation: &a}, nil
+			return AnnParam{Annotation: &a}, nil
 		}
 		id, err := parseIdentifier(p)
 		if err != nil {
-			return nil, err
+			return AnnParam{}, err
 		}
-		return &AnnParam{VarID: &id}, nil
+		return AnnParam{VarID: &id}, nil
 	case isStringLit(p):
 		sl, err := parseStringLit(p)
 		if err != nil {
-			return nil, err
+			return AnnParam{}, err
 		}
-		return &AnnParam{StringLit: &sl}, nil
+		return AnnParam{StringLit: &sl}, nil
 	default:
-		return nil, fmt.Errorf("unknown basicAnnExpr: %s", p.lookAhead(0))
+		return AnnParam{}, fmt.Errorf("unknown basicAnnExpr: %s", p.lookAhead(0))
 	}
 }

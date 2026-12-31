@@ -53,7 +53,7 @@ func parseSetIntLit(p *parser) (SetIntLit, error) {
 		return SetIntLit{}, fmt.Errorf("not a set")
 	}
 
-	values := make([]int, 0, 8)
+	var values []int
 	for !p.nextIf(tok.SetEnd) {
 		i, err := parseIntLit(p)
 		if err != nil {
@@ -96,7 +96,7 @@ func parseSetFloatLit(p *parser) (SetFloatLit, error) {
 		return SetFloatLit{}, fmt.Errorf("not a set")
 	}
 
-	values := make([]float64, 0, 8)
+	var values []float64
 	for !p.nextIf(tok.SetEnd) {
 		f, err := parseFloatLit(p)
 		if err != nil {

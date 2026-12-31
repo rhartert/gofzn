@@ -30,16 +30,21 @@ func parseConstraint(p *parser) (*Constraint, error) {
 	if !p.nextIf(tok.TupleStart) {
 		return nil, fmt.Errorf("missing '('")
 	}
-	exprs := make([]Expr, 0, 8)
-	for !p.nextIf(tok.TupleEnd) {
-		expr, err := parseExpr(p)
-		if err != nil {
-			return nil, fmt.Errorf("error parsing constraint expression: %w", err)
-		}
-		exprs = append(exprs, expr)
+	var exprs []Expr
+	if p.nextIf(tok.TupleEnd) {
+		exprs = []Expr{}
+	} else {
+		exprs = make([]Expr, 0, 4)
+		for !p.nextIf(tok.TupleEnd) {
+			expr, err := parseExpr(p)
+			if err != nil {
+				return nil, fmt.Errorf("error parsing constraint expression: %w", err)
+			}
+			exprs = append(exprs, expr)
 
-		if !p.nextIf(tok.Comma) && p.lookAhead(0).Type != tok.TupleEnd {
-			return nil, fmt.Errorf("missing comma")
+			if !p.nextIf(tok.Comma) && p.lookAhead(0).Type != tok.TupleEnd {
+				return nil, fmt.Errorf("missing comma")
+			}
 		}
 	}
 
@@ -52,15 +57,11 @@ func parseConstraint(p *parser) (*Constraint, error) {
 		return nil, fmt.Errorf("missing end of constraint declaration ';'")
 	}
 
-	c := &Constraint{
+	return &Constraint{
 		Identifier:  id,
 		Expressions: exprs,
-	}
-	if len(anns) != 0 {
-		c.Annotations = anns
-	}
-
-	return c, nil
+		Annotations: anns,
+	}, nil
 }
 
 func parseExpr(p *parser) (Expr, error) {
