@@ -64,9 +64,17 @@ func parseParamDeclaration(p *parser) (param *ParamDeclaration, err error) {
 		return nil, fmt.Errorf("missing assign")
 	}
 
-	param.Literals, err = parseParamExpr(p)
-	if err != nil {
-		return nil, fmt.Errorf("error parsing parameter expressions: %w", err)
+	if param.Array != nil {
+		param.Literals, err = parseParamArrayLit(p)
+		if err != nil {
+			return nil, fmt.Errorf("error parsing parameter expressions: %w", err)
+		}
+	} else {
+		lit, err := parseLiteral(p)
+		if err != nil {
+			return nil, fmt.Errorf("error parsing parameter expression: %w", err)
+		}
+		param.Literals = []Literal{lit}
 	}
 
 	if !p.nextIf(tok.EOI) {
@@ -98,13 +106,12 @@ func parseParType(p *parser) (ParType, error) {
 	}
 }
 
-func parseParamExpr(p *parser) ([]Literal, error) {
-	if !p.nextIf(tok.ArrayStart) {
-		expr, err := parseLiteral(p)
-		if err != nil {
-			return nil, err
-		}
-		return []Literal{expr}, nil
+func parseParamArrayLit(p *parser) ([]Literal, error) {
+	if tt := p.next().Type; tt != tok.ArrayStart {
+		return nil, fmt.Errorf("parameter array literal should start with ArrayStart, got %s", tt)
+	}
+	if p.nextIf(tok.ArrayEnd) {
+		return []Literal{}, nil
 	}
 
 	exprs := make([]Literal, 0, 8)
