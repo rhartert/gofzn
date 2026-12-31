@@ -45,6 +45,10 @@ type Handler interface {
 	HandleSolveGoal(s *SolveGoal) error
 }
 
+// detachStringThreshold is the raw statement length above which parsed
+// identifiers are cloned so they do not pin large statement buffers in memory.
+const detachStringThreshold = 4096
+
 // Parse parses a FlatZinc model from the reader, actioning the given [Handler]
 // interface to handle the parsed model items. It stops and returns an error if
 // the model is syntactically incorrect or if the handler returns an error.
@@ -82,9 +86,8 @@ func Parse(reader io.Reader, handler Handler) error {
 		if err != nil {
 			return fmt.Errorf("tokenizer error at line %d: %w", line, err)
 		}
-		if err := parseInstruction(tokens, handler); err != nil {
-			var hErr *handlerError
-			if errors.As(err, &hErr) {
+		if err := parseInstruction(tokens, handler, len(stmt) > detachStringThreshold); err != nil {
+			if hErr, ok := errors.AsType[*handlerError](err); ok {
 				return fmt.Errorf("handler error at line %d: %w", line, hErr.err)
 			}
 			return fmt.Errorf("parser error at line %d: %w", line, err)
@@ -142,7 +145,7 @@ func (sr *statementReader) next() (string, int, error) {
 				continue
 			}
 			switch b {
-			case ' ', '\t', '\r':
+			case ' ', '\t', '\r', '\v', '\f':
 				continue
 			case '\n':
 				sr.line++

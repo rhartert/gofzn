@@ -144,8 +144,18 @@ func TestParserInstruction_parseIntLit(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			desc:    "minus then plus",
+			tokens:  []tok.Token{{Type: tok.IntLit, Value: "-+42"}},
+			wantErr: true,
+		},
+		{
 			desc:    "empty hex digits",
 			tokens:  []tok.Token{{Type: tok.IntLit, Value: "0x"}},
+			wantErr: true,
+		},
+		{
+			desc:    "empty negative hex digits",
+			tokens:  []tok.Token{{Type: tok.IntLit, Value: "-0x"}},
 			wantErr: true,
 		},
 		{

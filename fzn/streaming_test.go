@@ -3,8 +3,10 @@ package fzn
 import (
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 	"testing"
+	"unsafe"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/rhartert/gofzn/fzn/tok"
@@ -126,6 +128,18 @@ solve
 			desc:  "only whitespace and comments",
 			input: "   \n% comment 1\n\t% comment 2 ; not a statement\n  ",
 			want:  &Model{},
+		},
+		{
+			desc:  "vertical tab and form feed whitespace",
+			input: "\f\vvar int: x;\f\v\n\v\f",
+			want: &Model{
+				VarDeclarations: []VarDeclaration{
+					{
+						Identifier: "x",
+						Variable:   Variable{Type: VarTypeIntRange},
+					},
+				},
+			},
 		},
 		{
 			desc:  "CRLF line endings with mid-statement comments",
@@ -311,6 +325,21 @@ func TestParse_lineNumbersOnErrors(t *testing.T) {
 			input:      "var int:\n  x;\n!@--->",
 			wantPrefix: "tokenizer error at line 3:",
 		},
+		{
+			desc:       "parser error after leading form feed and comment",
+			input:      "\f\n% comment\nbad_stmt;",
+			wantPrefix: "parser error at line 3:",
+		},
+		{
+			desc:       "parser error after leading vertical tab and comment",
+			input:      "\v\n% comment\nbad_stmt;",
+			wantPrefix: "parser error at line 3:",
+		},
+		{
+			desc:       "parser error after form feed and vertical tab between statements",
+			input:      "var int: x;\n\f\v\n% comment\nbad_stmt;",
+			wantPrefix: "parser error at line 4:",
+		},
 	}
 
 	for _, tc := range testCases {
@@ -361,5 +390,122 @@ func TestParser_skipComments(t *testing.T) {
 	}
 	if got := p.next().Type; got != tok.EOF {
 		t.Errorf("next() at end: want EOF, got %s", got)
+	}
+}
+
+func TestStatementReader_trailingVerticalTabAndFormFeed(t *testing.T) {
+	sr := newStatementReader(strings.NewReader("\f\vvar int: x;\f\v"))
+
+	stmt, line, err := sr.next()
+	if err != nil {
+		t.Fatalf("first sr.next(): unexpected error: %v", err)
+	}
+	if stmt != "var int: x;" || line != 1 {
+		t.Fatalf("first sr.next(): got (%q, %d), want (%q, 1)", stmt, line, "var int: x;")
+	}
+
+	stmt, line, err = sr.next()
+	if !errors.Is(err, io.EOF) {
+		t.Fatalf("second sr.next(): got (%q, %d, %v), want io.EOF", stmt, line, err)
+	}
+}
+
+func aliasesString(sub, parent string) bool {
+	if len(sub) == 0 || len(parent) == 0 {
+		return false
+	}
+	subStart := uintptr(unsafe.Pointer(unsafe.StringData(sub)))
+	parentStart := uintptr(unsafe.Pointer(unsafe.StringData(parent)))
+	return subStart >= parentStart && subStart < parentStart+uintptr(len(parent))
+}
+
+func TestParse_detachLargeStatementStrings(t *testing.T) {
+	// Small statement: identifiers stay zero-copy slices of stmt.
+	smallInput := `constraint my_pred([x_first, x_last]) :: my_ann(z_var, "hello_world");`
+	var tokenizer tok.Tokenizer
+
+	smallSR := newStatementReader(strings.NewReader(smallInput))
+	smallStmt, _, err := smallSR.next()
+	if err != nil {
+		t.Fatalf("small sr.next(): %v", err)
+	}
+	if len(smallStmt) > detachStringThreshold {
+		t.Fatalf("expected small statement <= %d bytes, got %d", detachStringThreshold, len(smallStmt))
+	}
+	smallTokens, err := tokenizer.Tokenize(smallStmt)
+	if err != nil {
+		t.Fatalf("small Tokenize(): %v", err)
+	}
+	var smallMB modelBuilder
+	if err := parseInstruction(smallTokens, &smallMB, len(smallStmt) > detachStringThreshold); err != nil {
+		t.Fatalf("small parseInstruction(): %v", err)
+	}
+	smallC := smallMB.Model.Constraints[0]
+	for name, s := range map[string]string{
+		"Constraint.Identifier": smallC.Identifier,
+		"BasicExpr.Identifier":  smallC.Expressions[0].Exprs[0].Identifier,
+		"Annotation.Identifier": smallC.Annotations[0].Identifier,
+		"AnnParam.VarID":        *smallC.Annotations[0].Parameters[0][0].VarID,
+	} {
+		if !aliasesString(s, smallStmt) {
+			t.Errorf("small statement %s (%q): expected zero-copy slice of stmt", name, s)
+		}
+	}
+
+	// Large statement (> detachStringThreshold): retained identifiers and string
+	// literals must not alias the raw statement backing memory.
+	const padCount = 1500
+	padding := strings.Repeat("0, ", padCount)
+	largeInput := fmt.Sprintf(
+		`constraint my_pred([x_first, %sx_last]) :: my_ann(z_var, "hello_world");`,
+		padding,
+	)
+
+	largeSR := newStatementReader(strings.NewReader(largeInput))
+	largeStmt, _, err := largeSR.next()
+	if err != nil {
+		t.Fatalf("large sr.next(): %v", err)
+	}
+	if len(largeStmt) <= detachStringThreshold {
+		t.Fatalf("expected large statement > %d bytes, got %d", detachStringThreshold, len(largeStmt))
+	}
+	largeTokens, err := tokenizer.Tokenize(largeStmt)
+	if err != nil {
+		t.Fatalf("large Tokenize(): %v", err)
+	}
+	var largeMB modelBuilder
+	if err := parseInstruction(largeTokens, &largeMB, len(largeStmt) > detachStringThreshold); err != nil {
+		t.Fatalf("large parseInstruction(): %v", err)
+	}
+	largeC := largeMB.Model.Constraints[0]
+	lastIdx := len(largeC.Expressions[0].Exprs) - 1
+	retained := []struct {
+		name string
+		got  string
+		want string
+	}{
+		{"Constraint.Identifier", largeC.Identifier, "my_pred"},
+		{"BasicExpr.Identifier (first)", largeC.Expressions[0].Exprs[0].Identifier, "x_first"},
+		{"BasicExpr.Identifier (last)", largeC.Expressions[0].Exprs[lastIdx].Identifier, "x_last"},
+		{"Annotation.Identifier", largeC.Annotations[0].Identifier, "my_ann"},
+		{"AnnParam.VarID", *largeC.Annotations[0].Parameters[0][0].VarID, "z_var"},
+		{"AnnParam.StringLit", *largeC.Annotations[0].Parameters[1][0].StringLit, "hello_world"},
+	}
+	for _, tc := range retained {
+		if tc.got != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.name, tc.got, tc.want)
+		}
+		if aliasesString(tc.got, largeStmt) {
+			t.Errorf("%s (%q): aliases raw %d-byte statement buffer", tc.name, tc.got, len(largeStmt))
+		}
+	}
+
+	// Verify full ParseModel path on the same large statement.
+	gotModel, err := ParseModel(strings.NewReader(largeInput))
+	if err != nil {
+		t.Fatalf("ParseModel(largeInput): %v", err)
+	}
+	if diff := cmp.Diff(&largeMB.Model, gotModel); diff != "" {
+		t.Errorf("ParseModel(largeInput): mismatch (-want +got):\n%s", diff)
 	}
 }
