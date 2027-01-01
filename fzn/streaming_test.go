@@ -6,7 +6,6 @@ import (
 	"io"
 	"strings"
 	"testing"
-	"unsafe"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/rhartert/gofzn/fzn/tok"
@@ -466,56 +465,5 @@ func TestStatementReader_next(t *testing.T) {
 				t.Errorf("statementReader.next(): mismatch (-want +got):\n%s", diff)
 			}
 		})
-	}
-}
-
-func aliasesString(sub, parent string) bool {
-	if len(sub) == 0 || len(parent) == 0 {
-		return false
-	}
-	subStart := uintptr(unsafe.Pointer(unsafe.StringData(sub)))
-	parentStart := uintptr(unsafe.Pointer(unsafe.StringData(parent)))
-	return subStart >= parentStart && subStart < parentStart+uintptr(len(parent))
-}
-
-func TestParse_detachLargeStatementStrings(t *testing.T) {
-	input := fmt.Sprintf(
-		`constraint my_pred([x_first, %sx_last]) :: my_ann(z_var, "hello_world");`,
-		strings.Repeat("0, ", 1500),
-	)
-
-	sr := newStatementReader(strings.NewReader(input))
-	stmt, _, err := sr.next()
-	if err != nil {
-		t.Fatalf("sr.next(): %v", err)
-	}
-	if len(stmt) <= detachStringThreshold {
-		t.Fatalf("expected statement > %d bytes, got %d", detachStringThreshold, len(stmt))
-	}
-
-	var tokenizer tok.Tokenizer
-	tokens, err := tokenizer.Tokenize(stmt)
-	if err != nil {
-		t.Fatalf("Tokenize(): %v", err)
-	}
-	var mb modelBuilder
-	if err := parseInstruction(tokens, &mb, len(stmt) > detachStringThreshold); err != nil {
-		t.Fatalf("parseInstruction(): %v", err)
-	}
-
-	c := mb.Model.Constraints[0]
-	exprs := c.Expressions[0].Exprs
-	retained := []string{
-		c.Identifier,
-		exprs[0].Identifier,
-		exprs[len(exprs)-1].Identifier,
-		c.Annotations[0].Identifier,
-		*c.Annotations[0].Parameters[0][0].VarID,
-		*c.Annotations[0].Parameters[1][0].StringLit,
-	}
-	for _, s := range retained {
-		if aliasesString(s, stmt) {
-			t.Errorf("retained string %q aliases raw %d-byte statement buffer", s, len(stmt))
-		}
 	}
 }

@@ -2,40 +2,26 @@ package fzn
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/rhartert/gofzn/fzn/tok"
 )
 
 // parseInstruction parses a sequence of tokens representing a FlatZinc
 // instruction and uses the provided Handler to manage the parsed elements.
-// When detachStrings is true, parsed identifiers are cloned so they do not
-// pin a large underlying statement buffer in memory.
 // It returns an error if the parsing fails or if the Handler reports an error.
-func parseInstruction(tokens []tok.Token, handler Handler, detachStrings bool) error {
+func parseInstruction(tokens []tok.Token, handler Handler) error {
 	p := parser{
-		handler:       handler,
-		tokens:        tokens,
-		pos:           0,
-		detachStrings: detachStrings,
+		handler: handler,
+		tokens:  tokens,
+		pos:     0,
 	}
 	return p.parse()
 }
 
 type parser struct {
-	handler       Handler
-	tokens        []tok.Token
-	pos           int
-	detachStrings bool
-}
-
-// cloneString returns an independent copy of s when p.detachStrings is enabled,
-// preventing retained substrings from pinning large raw statement buffers.
-func (p *parser) cloneString(s string) string {
-	if p.detachStrings {
-		return strings.Clone(s)
-	}
-	return s
+	handler Handler
+	tokens  []tok.Token
+	pos     int
 }
 
 type handlerError struct {

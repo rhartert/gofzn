@@ -9,7 +9,7 @@ import (
 func parseBasicExpr(p *parser) (BasicExpr, error) {
 	if p.lookAhead(0).Type == tok.Identifier {
 		t := p.next()
-		return BasicExpr{Identifier: p.cloneString(t.Value)}, nil
+		return BasicExpr{Identifier: t.Value}, nil
 	}
 
 	le, err := parseLiteral(p)

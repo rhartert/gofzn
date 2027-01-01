@@ -238,5 +238,5 @@ func parseIdentifier(p *parser) (string, error) {
 	if t.Value == "" {
 		return "", fmt.Errorf("empty identifier %s", t)
 	}
-	return p.cloneString(t.Value), nil
+	return t.Value, nil
 }
