@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 )
 
@@ -122,10 +121,10 @@ func (t *Tokenizer) backup() {
 	t.pos -= t.width
 }
 
-// trim drops the current run and skips all the following space runes until a
-// non-space rune is found or the end of t.input is reached.
+// trim drops the current run and skips all the following ASCII whitespace
+// runes until a non-whitespace rune is found or the end of t.input is reached.
 func (t *Tokenizer) trim() {
-	for unicode.IsSpace(t.next()) {
+	for isASCIISpace(t.next()) {
 		t.start = t.pos // ignore the last rune
 	}
 	t.backup()
@@ -211,6 +210,10 @@ func isASCIIDigit(r rune) bool {
 	return r >= '0' && r <= '9'
 }
 
+func isASCIISpace(r rune) bool {
+	return r == ' ' || r == '\t' || r == '\r' || r == '\n' || r == '\v' || r == '\f'
+}
+
 func tokenTypeFromRune(r rune) Type {
 	switch r {
 	case ':':
@@ -272,15 +275,16 @@ func tokenizeRange(t *Tokenizer) stateFn {
 
 // tokenizeString parses a String token.
 func tokenizeString(t *Tokenizer) stateFn {
-	if !t.accept("\"") {
-		return t.errorf("string should start with \"")
-	}
+	t.pos += len("\"")
 
 	escape := false
 	for {
 		r := t.next()
 		if r == eof {
 			return t.errorf("string wasn't closed")
+		}
+		if r == '\n' {
+			return t.errorf("unexpected newline in string")
 		}
 		if r == '"' && !escape {
 			break

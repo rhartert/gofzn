@@ -319,6 +319,69 @@ func TestParse_parameter(t *testing.T) {
 				},
 			},
 		},
+		{
+			input: "array [1..0] of int: a = [];",
+			want: instruction{
+				ParamDeclaration: &ParamDeclaration{
+					Identifier: "a",
+					Type:       ParTypeInt,
+					Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 0}},
+					Literals:   []Literal{},
+				},
+			},
+		},
+		{
+			input:   "int: x = [];",
+			wantErr: true,
+		},
+		{
+			input:   "int: x = [1, 2];",
+			wantErr: true,
+		},
+		{
+			input:   "bool: b = [true];",
+			wantErr: true,
+		},
+		{
+			input:   "float: f = [1.5];",
+			wantErr: true,
+		},
+		{
+			input:   "set of int: s = [{1, 2}];",
+			wantErr: true,
+		},
+		{
+			input:   "int: x = ;",
+			wantErr: true,
+		},
+		{
+			input:   "array [1..2] of int: a = 42;",
+			wantErr: true,
+		},
+		{
+			input:   "array [1..1] of bool: a = true;",
+			wantErr: true,
+		},
+		{
+			input:   "array [1..1] of float: a = 1.5;",
+			wantErr: true,
+		},
+		{
+			input:   "array [1..1] of set of int: a = {1, 2};",
+			wantErr: true,
+		},
+		{
+			input:   "array [1..2] of int: a = ;",
+			wantErr: true,
+		},
+		{
+			input:   "array [1..2] of int: a = [1, 2;",
+			wantErr: true,
+		},
+		{
+			input:   "array [1..2] of int: a = [1 2];",
+			wantErr: true,
+		},
 	})
 }
 
