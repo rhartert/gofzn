@@ -191,11 +191,17 @@ var testCases = []testCase{
 	{`"foo bar"`, []Token{{StringLit, `"foo bar"`}}, false},
 	{`"foo" "bar"`, []Token{{StringLit, `"foo"`}, {StringLit, `"bar"`}}, false},
 	{`"foo\" \\"`, []Token{{StringLit, `"foo\" \\"`}}, false},
+	{`"foo\nbar"`, []Token{{StringLit, `"foo\nbar"`}}, false},
 	{`"café ² ٣"`, []Token{{StringLit, `"café ² ٣"`}}, false},
+	{"\"a\u00a0b\u3000c\"", []Token{{StringLit, "\"a\u00a0b\u3000c\""}}, false},
 
 	// Invalid strings.
 	{`"`, nil, true},
 	{`"\"`, nil, true},
+	{"\"foo\nbar\"", nil, true},
+	{"\"\n\"", nil, true},
+	{"\"foo\\\nbar\"", nil, true},
+	{"\"foo\\\\\nbar\"", nil, true},
 
 	// Arrays.
 	{"[]", []Token{{ArrayStart, "["}, {ArrayEnd, "]"}}, false},
@@ -226,9 +232,28 @@ var testCases = []testCase{
 		want:  []Token{{Comment, "% café ² ٣"}},
 	},
 
-	// Empty and whitespace-only inputs.
+	// Empty and ASCII whitespace inputs.
 	{"", nil, false},
-	{"   \t\n  ", nil, false},
+	{"   \t\r\n\v\f  ", nil, false},
+	{
+		input: "var\vint\f:\rx\t=\n1;",
+		want: []Token{
+			{Var, "var"},
+			{IntType, "int"},
+			{Colon, ":"},
+			{Identifier, "x"},
+			{Assign, "="},
+			{IntLit, "1"},
+			{EOI, ";"},
+		},
+	},
+
+	// Non-ASCII whitespace is rejected outside strings and comments.
+	{"\u00a0", nil, true},
+	{"\u3000", nil, true},
+	{"\u2003", nil, true},
+	{"var\u00a0int: x;", nil, true},
+	{"var\u3000int: x;", nil, true},
 
 	// NUL bytes must not be mistaken for EOF.
 	{"\x00", nil, true},
