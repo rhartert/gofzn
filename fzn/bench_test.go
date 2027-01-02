@@ -11,11 +11,11 @@ import (
 
 type nopHandler struct{}
 
-func (nopHandler) HandlePredicate(*Predicate) error               { return nil }
-func (nopHandler) HandleParamDeclaration(*ParamDeclaration) error { return nil }
-func (nopHandler) HandleVarDeclaration(*VarDeclaration) error     { return nil }
-func (nopHandler) HandleConstraint(*Constraint) error             { return nil }
-func (nopHandler) HandleSolveGoal(*SolveGoal) error               { return nil }
+func (nopHandler) HandlePredicate(Predicate) error               { return nil }
+func (nopHandler) HandleParamDeclaration(ParamDeclaration) error { return nil }
+func (nopHandler) HandleVarDeclaration(VarDeclaration) error     { return nil }
+func (nopHandler) HandleConstraint(Constraint) error             { return nil }
+func (nopHandler) HandleSolveGoal(SolveGoal) error               { return nil }
 
 func buildLargeBenchModel(numVars int) []byte {
 	var b strings.Builder

@@ -24,27 +24,27 @@ type countingHandler struct {
 	summary modelSummary
 }
 
-func (h *countingHandler) HandlePredicate(*Predicate) error {
+func (h *countingHandler) HandlePredicate(Predicate) error {
 	h.summary.Predicates++
 	return nil
 }
 
-func (h *countingHandler) HandleParamDeclaration(*ParamDeclaration) error {
+func (h *countingHandler) HandleParamDeclaration(ParamDeclaration) error {
 	h.summary.ParamDeclarations++
 	return nil
 }
 
-func (h *countingHandler) HandleVarDeclaration(*VarDeclaration) error {
+func (h *countingHandler) HandleVarDeclaration(VarDeclaration) error {
 	h.summary.VarDeclarations++
 	return nil
 }
 
-func (h *countingHandler) HandleConstraint(*Constraint) error {
+func (h *countingHandler) HandleConstraint(Constraint) error {
 	h.summary.Constraints++
 	return nil
 }
 
-func (h *countingHandler) HandleSolveGoal(s *SolveGoal) error {
+func (h *countingHandler) HandleSolveGoal(s SolveGoal) error {
 	h.summary.SolveGoals++
 	h.summary.SolveMethod = s.SolveMethod
 	return nil

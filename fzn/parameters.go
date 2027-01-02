@@ -36,49 +36,50 @@ func isParamDeclaration(p *parser) bool {
 	}
 }
 
-func parseParamDeclaration(p *parser) (param *ParamDeclaration, err error) {
-	param = &ParamDeclaration{}
+func parseParamDeclaration(p *parser) (ParamDeclaration, error) {
+	var param ParamDeclaration
+	var err error
 
 	if p.lookAhead(0).Type == tok.Array {
 		param.Array, err = parseArrayOf(p, true)
 		if err != nil {
-			return nil, fmt.Errorf("error parsing parameter array: %w", err)
+			return ParamDeclaration{}, fmt.Errorf("error parsing parameter array: %w", err)
 		}
 	}
 
 	param.Type, err = parseParType(p)
 	if err != nil {
-		return nil, fmt.Errorf("error parsing parameter type: %w", err)
+		return ParamDeclaration{}, fmt.Errorf("error parsing parameter type: %w", err)
 	}
 
 	if !p.nextIf(tok.Colon) {
-		return nil, fmt.Errorf("missing colon")
+		return ParamDeclaration{}, fmt.Errorf("missing colon")
 	}
 
 	param.Identifier, err = parseIdentifier(p)
 	if err != nil {
-		return nil, fmt.Errorf("error parsing parameter identifier: %w", err)
+		return ParamDeclaration{}, fmt.Errorf("error parsing parameter identifier: %w", err)
 	}
 
 	if !p.nextIf(tok.Assign) {
-		return nil, fmt.Errorf("missing assign")
+		return ParamDeclaration{}, fmt.Errorf("missing assign")
 	}
 
 	if param.Array != nil {
 		param.Literals, err = parseParamArrayLit(p)
 		if err != nil {
-			return nil, fmt.Errorf("error parsing parameter expressions: %w", err)
+			return ParamDeclaration{}, fmt.Errorf("error parsing parameter expressions: %w", err)
 		}
 	} else {
 		lit, err := parseLiteral(p)
 		if err != nil {
-			return nil, fmt.Errorf("error parsing parameter expression: %w", err)
+			return ParamDeclaration{}, fmt.Errorf("error parsing parameter expression: %w", err)
 		}
 		param.Literals = []Literal{lit}
 	}
 
 	if !p.nextIf(tok.EOI) {
-		return nil, fmt.Errorf("missing end of parameter declaration ';'")
+		return ParamDeclaration{}, fmt.Errorf("missing end of parameter declaration ';'")
 	}
 
 	return param, nil

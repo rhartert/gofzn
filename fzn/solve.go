@@ -20,17 +20,17 @@ func isSolveGoal(p *parser) bool {
 	return p.lookAhead(0).Type == tok.Solve
 }
 
-func parseSolveGoal(p *parser) (*SolveGoal, error) {
+func parseSolveGoal(p *parser) (SolveGoal, error) {
 	if !p.nextIf(tok.Solve) {
-		return nil, fmt.Errorf("solve declaration should start with \"solve\"")
+		return SolveGoal{}, fmt.Errorf("solve declaration should start with \"solve\"")
 	}
 
 	anns, err := parseAnnotations(p)
 	if err != nil {
-		return nil, fmt.Errorf("error parsing solve annotations: %w", err)
+		return SolveGoal{}, fmt.Errorf("error parsing solve annotations: %w", err)
 	}
 
-	sg := &SolveGoal{
+	sg := SolveGoal{
 		Annotations: anns,
 	}
 
@@ -42,24 +42,24 @@ func parseSolveGoal(p *parser) (*SolveGoal, error) {
 	case tok.Maximize:
 		sg.SolveMethod = SolveMethodMaximize
 	default:
-		return nil, fmt.Errorf("invalid solve method %s", t)
+		return SolveGoal{}, fmt.Errorf("invalid solve method %s", t)
 	}
 
 	// No objective to parse for satisfy goals.
 	if sg.SolveMethod == SolveMethodSatisfy {
 		if !p.nextIf(tok.EOI) {
-			return nil, fmt.Errorf("missing end of solve declaration ';'")
+			return SolveGoal{}, fmt.Errorf("missing end of solve declaration ';'")
 		}
 		return sg, nil
 	}
 
 	expr, err := parseBasicExpr(p)
 	if err != nil {
-		return nil, fmt.Errorf("error parsing solve objective: %w", err)
+		return SolveGoal{}, fmt.Errorf("error parsing solve objective: %w", err)
 	}
 
 	if !p.nextIf(tok.EOI) {
-		return nil, fmt.Errorf("missing end of instruction")
+		return SolveGoal{}, fmt.Errorf("missing end of instruction")
 	}
 
 	sg.Objective = expr

@@ -17,52 +17,53 @@ func isVarDeclaration(p *parser) bool {
 	}
 }
 
-func parseVarDeclaration(p *parser) (v *VarDeclaration, err error) {
-	v = &VarDeclaration{}
+func parseVarDeclaration(p *parser) (VarDeclaration, error) {
+	var v VarDeclaration
+	var err error
 
 	if p.lookAhead(0).Type == tok.Array {
 		v.Array, err = parseArrayOf(p, true)
 		if err != nil {
-			return nil, fmt.Errorf("error parsing variable array: %w", err)
+			return VarDeclaration{}, fmt.Errorf("error parsing variable array: %w", err)
 		}
 	}
 
 	v.Variable, err = parseVariable(p)
 	if err != nil {
-		return nil, err
+		return VarDeclaration{}, err
 	}
 
 	if !p.nextIf(tok.Colon) {
-		return nil, fmt.Errorf("missing colon")
+		return VarDeclaration{}, fmt.Errorf("missing colon")
 	}
 
 	v.Identifier, err = parseIdentifier(p)
 	if err != nil {
-		return nil, fmt.Errorf("error parsing variable identifier: %w", err)
+		return VarDeclaration{}, fmt.Errorf("error parsing variable identifier: %w", err)
 	}
 
 	v.Annotations, err = parseAnnotations(p)
 	if err != nil {
-		return nil, fmt.Errorf("error parsing variable annotations: %w", err)
+		return VarDeclaration{}, fmt.Errorf("error parsing variable annotations: %w", err)
 	}
 
 	if p.nextIf(tok.Assign) {
 		if v.Array != nil {
 			v.Exprs, err = parseArrayLit(p)
 			if err != nil {
-				return nil, fmt.Errorf("error parsing variable expressions: %w", err)
+				return VarDeclaration{}, fmt.Errorf("error parsing variable expressions: %w", err)
 			}
 		} else {
 			be, err := parseBasicExpr(p)
 			if err != nil {
-				return nil, fmt.Errorf("error parsing variable expression: %w", err)
+				return VarDeclaration{}, fmt.Errorf("error parsing variable expression: %w", err)
 			}
 			v.Exprs = []BasicExpr{be}
 		}
 	}
 
 	if !p.nextIf(tok.EOI) {
-		return nil, fmt.Errorf("missing ';'")
+		return VarDeclaration{}, fmt.Errorf("missing ';'")
 	}
 
 	return v, nil

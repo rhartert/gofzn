@@ -42,27 +42,27 @@ type summaryHandler struct {
 	solveGoals  int
 }
 
-func (h *summaryHandler) HandlePredicate(*fzn.Predicate) error {
+func (h *summaryHandler) HandlePredicate(fzn.Predicate) error {
 	h.predicates++
 	return nil
 }
 
-func (h *summaryHandler) HandleParamDeclaration(*fzn.ParamDeclaration) error {
+func (h *summaryHandler) HandleParamDeclaration(fzn.ParamDeclaration) error {
 	h.params++
 	return nil
 }
 
-func (h *summaryHandler) HandleVarDeclaration(*fzn.VarDeclaration) error {
+func (h *summaryHandler) HandleVarDeclaration(fzn.VarDeclaration) error {
 	h.vars++
 	return nil
 }
 
-func (h *summaryHandler) HandleConstraint(*fzn.Constraint) error {
+func (h *summaryHandler) HandleConstraint(fzn.Constraint) error {
 	h.constraints++
 	return nil
 }
 
-func (h *summaryHandler) HandleSolveGoal(*fzn.SolveGoal) error {
+func (h *summaryHandler) HandleSolveGoal(fzn.SolveGoal) error {
 	h.solveGoals++
 	return nil
 }

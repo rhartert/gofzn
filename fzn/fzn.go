@@ -33,16 +33,22 @@ func ParseModel(reader io.Reader) (*Model, error) {
 	return &mb.Model, nil
 }
 
-// Handler is an interface that works with the parser (see [Parse]) to handle
-// parsed FlatZinc model components such as predicates, parameters, variables,
-// constraints, and solve goals. Implementations of this interface define how
-// these parsed components should be processed.
+// Handler receives parsed FlatZinc items from [Parse] as each statement is
+// decoded. Returning a non-nil error from any method stops parsing immediately
+// and propagates the error from [Parse].
+//
+// Ownership and lifetime: each item is passed by value, and the caller owns
+// all nested slices and pointers (such as Expressions, Annotations, Literals,
+// Exprs, and Parameters); the parser never reuses or mutates them after the
+// callback returns. Parsed string fields may share backing memory with the
+// statement buffer; callers that retain short strings from very large
+// statements can detach them with [strings.Clone].
 type Handler interface {
-	HandlePredicate(p *Predicate) error
-	HandleParamDeclaration(p *ParamDeclaration) error
-	HandleVarDeclaration(v *VarDeclaration) error
-	HandleConstraint(c *Constraint) error
-	HandleSolveGoal(s *SolveGoal) error
+	HandlePredicate(p Predicate) error
+	HandleParamDeclaration(p ParamDeclaration) error
+	HandleVarDeclaration(v VarDeclaration) error
+	HandleConstraint(c Constraint) error
+	HandleSolveGoal(s SolveGoal) error
 }
 
 // Parse parses a FlatZinc model from the reader, actioning the given [Handler]
@@ -199,27 +205,27 @@ type modelBuilder struct {
 	Model Model
 }
 
-func (mb *modelBuilder) HandlePredicate(p *Predicate) error {
-	mb.Model.Predicates = append(mb.Model.Predicates, *p)
+func (mb *modelBuilder) HandlePredicate(p Predicate) error {
+	mb.Model.Predicates = append(mb.Model.Predicates, p)
 	return nil
 }
 
-func (mb *modelBuilder) HandleParamDeclaration(p *ParamDeclaration) error {
-	mb.Model.ParamDeclarations = append(mb.Model.ParamDeclarations, *p)
+func (mb *modelBuilder) HandleParamDeclaration(p ParamDeclaration) error {
+	mb.Model.ParamDeclarations = append(mb.Model.ParamDeclarations, p)
 	return nil
 }
 
-func (mb *modelBuilder) HandleVarDeclaration(v *VarDeclaration) error {
-	mb.Model.VarDeclarations = append(mb.Model.VarDeclarations, *v)
+func (mb *modelBuilder) HandleVarDeclaration(v VarDeclaration) error {
+	mb.Model.VarDeclarations = append(mb.Model.VarDeclarations, v)
 	return nil
 }
 
-func (mb *modelBuilder) HandleConstraint(c *Constraint) error {
-	mb.Model.Constraints = append(mb.Model.Constraints, *c)
+func (mb *modelBuilder) HandleConstraint(c Constraint) error {
+	mb.Model.Constraints = append(mb.Model.Constraints, c)
 	return nil
 }
 
-func (mb *modelBuilder) HandleSolveGoal(s *SolveGoal) error {
-	mb.Model.SolveGoals = append(mb.Model.SolveGoals, *s)
+func (mb *modelBuilder) HandleSolveGoal(s SolveGoal) error {
+	mb.Model.SolveGoals = append(mb.Model.SolveGoals, s)
 	return nil
 }

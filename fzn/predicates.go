@@ -11,35 +11,35 @@ func isPredicate(p *parser) bool {
 }
 
 // parsePredicate parses a FlatZinc predicate declaration.
-func parsePredicate(p *parser) (pred *Predicate, err error) {
+func parsePredicate(p *parser) (Predicate, error) {
 	if p.next().Type != tok.Predicate {
-		return nil, fmt.Errorf("not a predicate")
+		return Predicate{}, fmt.Errorf("not a predicate")
 	}
 
-	pred = &Predicate{}
-	pred.Identifier, err = parseIdentifier(p)
+	id, err := parseIdentifier(p)
 	if err != nil {
-		return nil, fmt.Errorf("error parsing predicate identifier: %w", err)
+		return Predicate{}, fmt.Errorf("error parsing predicate identifier: %w", err)
 	}
 
 	if !p.nextIf(tok.TupleStart) {
-		return nil, fmt.Errorf("missing ( after predicate identifier")
+		return Predicate{}, fmt.Errorf("missing ( after predicate identifier")
 	}
 
+	pred := Predicate{Identifier: id}
 	for !p.nextIf(tok.TupleEnd) {
 		pp, err := parsePredicateParam(p)
 		if err != nil {
-			return nil, fmt.Errorf("error parsing predicate parameter: %w", err)
+			return Predicate{}, fmt.Errorf("error parsing predicate parameter: %w", err)
 		}
 		pred.Parameters = append(pred.Parameters, pp)
 
 		if !p.nextIf(tok.Comma) && p.lookAhead(0).Type != tok.TupleEnd {
-			return nil, fmt.Errorf("missing comma")
+			return Predicate{}, fmt.Errorf("missing comma")
 		}
 	}
 
 	if !p.nextIf(tok.EOI) {
-		return nil, fmt.Errorf("missing end of predicate instruction")
+		return Predicate{}, fmt.Errorf("missing end of predicate instruction")
 	}
 
 	return pred, nil
