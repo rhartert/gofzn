@@ -64,7 +64,11 @@ func parseArrayLit(p *parser) ([]BasicExpr, error) {
 		return nil, fmt.Errorf("array literal should start with ArrayStart, got %s", tt)
 	}
 
-	bes := make([]BasicExpr, 0, 8)
+	if p.nextIf(tok.ArrayEnd) {
+		return []BasicExpr{}, nil
+	}
+
+	bes := make([]BasicExpr, 0, 4)
 	for !p.nextIf(tok.ArrayEnd) {
 		be, err := parseBasicExpr(p)
 		if err != nil {

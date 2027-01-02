@@ -27,10 +27,36 @@ func parseConstraint(p *parser) (*Constraint, error) {
 		return nil, fmt.Errorf("error parsing constraint identifier: %w", err)
 	}
 
+	exprs, err := parseConstraintExprs(p)
+	if err != nil {
+		return nil, err
+	}
+
+	anns, err := parseAnnotations(p)
+	if err != nil {
+		return nil, fmt.Errorf("error parsing constraint annotations: %w", err)
+	}
+
+	if !p.nextIf(tok.EOI) {
+		return nil, fmt.Errorf("missing end of constraint declaration ';'")
+	}
+
+	return &Constraint{
+		Identifier:  id,
+		Expressions: exprs,
+		Annotations: anns,
+	}, nil
+}
+
+func parseConstraintExprs(p *parser) ([]Expr, error) {
 	if !p.nextIf(tok.TupleStart) {
 		return nil, fmt.Errorf("missing '('")
 	}
-	exprs := make([]Expr, 0, 8)
+	if p.nextIf(tok.TupleEnd) {
+		return []Expr{}, nil
+	}
+
+	exprs := make([]Expr, 0, 4)
 	for !p.nextIf(tok.TupleEnd) {
 		expr, err := parseExpr(p)
 		if err != nil {
@@ -43,24 +69,7 @@ func parseConstraint(p *parser) (*Constraint, error) {
 		}
 	}
 
-	anns, err := parseAnnotations(p)
-	if err != nil {
-		return nil, fmt.Errorf("error parsing constraint annotations: %w", err)
-	}
-
-	if !p.nextIf(tok.EOI) {
-		return nil, fmt.Errorf("missing end of constraint declaration ';'")
-	}
-
-	c := &Constraint{
-		Identifier:  id,
-		Expressions: exprs,
-	}
-	if len(anns) != 0 {
-		c.Annotations = anns
-	}
-
-	return c, nil
+	return exprs, nil
 }
 
 func parseExpr(p *parser) (Expr, error) {
