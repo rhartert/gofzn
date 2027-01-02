@@ -109,9 +109,7 @@ if err := fzn.Parse(file, &solverHandler{}); err != nil {
 }
 ```
 
-Key streaming guarantees:
-- **Ownership**: each item is passed by value, and nested slices (such as `Expressions`, `Annotations`, and `Literals`) are owned by the caller and never reused by the parser after a callback returns. Parsed strings may share backing memory with the raw statement buffer and can be detached with `strings.Clone` if kept long-term.
-- **Early stop**: returning `fzn.ErrStop` (directly or wrapped) from any callback stops `fzn.Parse` immediately and returns `nil`.
+Each item is passed by value, and nested slices (such as `Expressions`, `Annotations`, and `Literals`) are owned by the caller and never reused by the parser after a callback returns. Parsed strings may share backing memory with the raw statement buffer and can be detached with `strings.Clone` if kept long-term.
 
 ## Contributions
 
