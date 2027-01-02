@@ -486,7 +486,7 @@ func TestParse_sets(t *testing.T) {
 				ParamDeclaration: &ParamDeclaration{
 					Identifier: "s",
 					Type:       ParTypeSetOfInt,
-					Literals:   []Literal{{SetInt: &SetIntLit{Ranges: []IntRange{}}}},
+					Literals:   []Literal{{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{}}}},
 				},
 			},
 		},
@@ -496,7 +496,7 @@ func TestParse_sets(t *testing.T) {
 				ParamDeclaration: &ParamDeclaration{
 					Identifier: "s",
 					Type:       ParTypeSetOfInt,
-					Literals:   []Literal{{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 3}}}}},
+					Literals:   []Literal{{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 3}}}}},
 				},
 			},
 		},
@@ -506,7 +506,7 @@ func TestParse_sets(t *testing.T) {
 				Constraint: &Constraint{
 					Identifier: "p",
 					Expressions: []Expr{
-						{Expr: new(BasicExpr{Literal: Literal{SetInt: &SetIntLit{Ranges: []IntRange{}}}})},
+						{Basic: BasicExpr{Literal: Literal{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{}}}}},
 					},
 				},
 			},
@@ -517,7 +517,7 @@ func TestParse_sets(t *testing.T) {
 				Constraint: &Constraint{
 					Identifier: "p",
 					Expressions: []Expr{
-						{Expr: new(BasicExpr{Literal: Literal{SetFloat: &SetFloatLit{Ranges: []FloatRange{{Min: 1.0, Max: 2.5}}}}})},
+						{Basic: BasicExpr{Literal: Literal{Kind: LiteralSetFloat, SetFloat: &SetFloatLit{Ranges: []FloatRange{{Min: 1.0, Max: 2.5}}}}}},
 					},
 				},
 			},
@@ -528,7 +528,7 @@ func TestParse_sets(t *testing.T) {
 				Constraint: &Constraint{
 					Identifier: "p",
 					Expressions: []Expr{
-						{Expr: new(BasicExpr{Literal: Literal{SetFloat: &SetFloatLit{Ranges: []FloatRange{{Min: 1.0, Max: 1.0}, {Min: 2.0, Max: 2.0}}}}})},
+						{Basic: BasicExpr{Literal: Literal{Kind: LiteralSetFloat, SetFloat: &SetFloatLit{Ranges: []FloatRange{{Min: 1.0, Max: 1.0}, {Min: 2.0, Max: 2.0}}}}}},
 					},
 				},
 			},

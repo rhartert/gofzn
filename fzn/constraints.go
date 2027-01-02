@@ -79,7 +79,8 @@ func parseExpr(p *parser) (Expr, error) {
 			return Expr{}, err
 		}
 		return Expr{
-			Exprs: es,
+			IsArray: true,
+			Array:   es,
 		}, nil
 	}
 
@@ -88,6 +89,6 @@ func parseExpr(p *parser) (Expr, error) {
 		return Expr{}, err
 	}
 	return Expr{
-		Expr: &e,
+		Basic: e,
 	}, nil
 }

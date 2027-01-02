@@ -86,10 +86,13 @@ type Constraint struct {
 }
 
 // Expr represents an expression in FlatZinc, which is either a single basic
-// expression or an array of basic expressions.
+// expression or an array of basic expressions. When IsArray is false, Basic
+// holds the expression and Array is nil; when IsArray is true, Array holds the
+// elements (non-nil, empty for "[]") and Basic is zero.
 type Expr struct {
-	Expr  *BasicExpr  // Single basic expression
-	Exprs []BasicExpr // List of basic expressions.
+	IsArray bool
+	Basic   BasicExpr
+	Array   []BasicExpr
 }
 
 // SolveMethod represents the method to solve a FlatZinc model.
@@ -120,35 +123,80 @@ type Annotation struct {
 }
 
 // AnnExpr represents a single annotation argument, which is either a scalar
-// parameter (Param != nil) or an array of parameters (Params != nil).
+// parameter or an array of parameters. When IsArray is false, Param holds the
+// parameter and Array is nil; when IsArray is true, Array holds the elements
+// (non-nil, empty for "[]") and Param is zero.
 type AnnExpr struct {
-	Param  *AnnParam  // Single annotation parameter (nil for array arguments).
-	Params []AnnParam // Array of annotation parameters (nil for scalar arguments).
+	IsArray bool
+	Param   AnnParam
+	Array   []AnnParam
 }
 
-// AnnParam represents an Annotation parameter. It can either be a Literal, a
-// variable identifier, a string literal or nested annotation.
+// AnnParam represents a single annotation parameter as a tagged value struct
+// discriminated by Kind:
+//   - AnnParamLiteral: Literal holds the literal value.
+//   - AnnParamVarID: String holds the variable identifier.
+//   - AnnParamString: String holds the unquoted string literal.
+//   - AnnParamAnnotation: Annotation holds the nested annotation (non-nil).
 type AnnParam struct {
-	Literal    *Literal    // Optional literal value.
-	VarID      *string     // Optional variable identifier.
-	StringLit  *string     // Optional string literal.
-	Annotation *Annotation // Optional nested annotation.
+	Kind       AnnParamKind
+	Literal    Literal
+	String     string      // Variable identifier (AnnParamVarID) or unquoted string (AnnParamString).
+	Annotation *Annotation // Nested annotation (AnnParamAnnotation).
 }
 
-// BasicExpr is either an identifier or a literal.
+// AnnParamKind identifies the active field of an [AnnParam].
+//
+//go:generate stringer -type=AnnParamKind
+type AnnParamKind uint8
+
+// Supported annotation parameter kinds.
+const (
+	AnnParamUnknown AnnParamKind = iota
+	AnnParamLiteral
+	AnnParamVarID
+	AnnParamString
+	AnnParamAnnotation
+)
+
+// BasicExpr represents either an identifier (Identifier != "", Literal.Kind ==
+// LiteralUnknown) or a literal value (Identifier == "", Literal.Kind !=
+// LiteralUnknown).
 type BasicExpr struct {
 	Identifier string  // Name of the basic expression.
 	Literal    Literal // Literal value of the basic expression.
 }
 
-// Literal represents a literal in FlatZinc.
+// Literal represents a FlatZinc literal as a tagged value struct discriminated
+// by Kind:
+//   - LiteralInt: Int holds the integer value.
+//   - LiteralBool: Bool holds the boolean value.
+//   - LiteralFloat: Float holds the floating-point value.
+//   - LiteralSetInt: SetInt holds the integer set (non-nil).
+//   - LiteralSetFloat: SetFloat holds the float set (non-nil).
 type Literal struct {
-	Int      *int         // Optional integer value.
-	Bool     *bool        // Optional boolean value.
-	Float    *float64     // Optional float value.
-	SetInt   *SetIntLit   // Optional set of integers.
-	SetFloat *SetFloatLit // Optional set of floats.
+	Kind     LiteralKind
+	Bool     bool
+	Int      int
+	Float    float64
+	SetInt   *SetIntLit
+	SetFloat *SetFloatLit
 }
+
+// LiteralKind identifies the active field of a [Literal].
+//
+//go:generate stringer -type=LiteralKind
+type LiteralKind uint8
+
+// Supported FlatZinc literal kinds.
+const (
+	LiteralUnknown LiteralKind = iota
+	LiteralInt
+	LiteralBool
+	LiteralFloat
+	LiteralSetInt
+	LiteralSetFloat
+)
 
 // SetIntLit represents a FlatZinc set of integers as inclusive ranges.
 type SetIntLit struct {

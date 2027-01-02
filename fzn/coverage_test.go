@@ -71,6 +71,47 @@ func TestEnumStringers(t *testing.T) {
 			}
 		}
 	})
+
+	t.Run("LiteralKind", func(t *testing.T) {
+		t.Parallel()
+		testCases := []struct {
+			in   LiteralKind
+			want string
+		}{
+			{LiteralUnknown, "LiteralUnknown"},
+			{LiteralInt, "LiteralInt"},
+			{LiteralBool, "LiteralBool"},
+			{LiteralFloat, "LiteralFloat"},
+			{LiteralSetInt, "LiteralSetInt"},
+			{LiteralSetFloat, "LiteralSetFloat"},
+			{LiteralKind(99), "LiteralKind(99)"},
+		}
+		for _, tc := range testCases {
+			if got := tc.in.String(); got != tc.want {
+				t.Errorf("LiteralKind(%d).String(): want %q, got %q", tc.in, tc.want, got)
+			}
+		}
+	})
+
+	t.Run("AnnParamKind", func(t *testing.T) {
+		t.Parallel()
+		testCases := []struct {
+			in   AnnParamKind
+			want string
+		}{
+			{AnnParamUnknown, "AnnParamUnknown"},
+			{AnnParamLiteral, "AnnParamLiteral"},
+			{AnnParamVarID, "AnnParamVarID"},
+			{AnnParamString, "AnnParamString"},
+			{AnnParamAnnotation, "AnnParamAnnotation"},
+			{AnnParamKind(99), "AnnParamKind(99)"},
+		}
+		for _, tc := range testCases {
+			if got := tc.in.String(); got != tc.want {
+				t.Errorf("AnnParamKind(%d).String(): want %q, got %q", tc.in, tc.want, got)
+			}
+		}
+	})
 }
 
 func TestHandlerError(t *testing.T) {

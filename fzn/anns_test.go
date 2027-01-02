@@ -158,7 +158,7 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 			want: Annotation{
 				Identifier: "foo",
 				Args: []AnnExpr{
-					{Param: &AnnParam{Literal: &Literal{Int: new(42)}}},
+					{Param: AnnParam{Kind: AnnParamLiteral, Literal: Literal{Kind: LiteralInt, Int: 42}}},
 				},
 			},
 		},
@@ -176,8 +176,8 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 			want: Annotation{
 				Identifier: "foo",
 				Args: []AnnExpr{
-					{Param: &AnnParam{Literal: &Literal{Int: new(42)}}},
-					{Param: &AnnParam{VarID: new("bar")}},
+					{Param: AnnParam{Kind: AnnParamLiteral, Literal: Literal{Kind: LiteralInt, Int: 42}}},
+					{Param: AnnParam{Kind: AnnParamVarID, String: "bar"}},
 				},
 			},
 		},
@@ -198,11 +198,11 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 			want: Annotation{
 				Identifier: "foo",
 				Args: []AnnExpr{
-					{Param: &AnnParam{Literal: &Literal{Int: new(42)}}},
-					{Param: &AnnParam{Annotation: &Annotation{
+					{Param: AnnParam{Kind: AnnParamLiteral, Literal: Literal{Kind: LiteralInt, Int: 42}}},
+					{Param: AnnParam{Kind: AnnParamAnnotation, Annotation: &Annotation{
 						Identifier: "bar",
 						Args: []AnnExpr{
-							{Param: &AnnParam{Literal: &Literal{Int: new(1337)}}},
+							{Param: AnnParam{Kind: AnnParamLiteral, Literal: Literal{Kind: LiteralInt, Int: 1337}}},
 						},
 					}}},
 				},
@@ -219,7 +219,7 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 			want: Annotation{
 				Identifier: "mzn_path",
 				Args: []AnnExpr{
-					{Param: &AnnParam{StringLit: new("foo/bar")}},
+					{Param: AnnParam{Kind: AnnParamString, String: "foo/bar"}},
 				},
 			},
 		},
@@ -234,7 +234,7 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 			want: Annotation{
 				Identifier: "mzn_path",
 				Args: []AnnExpr{
-					{Param: &AnnParam{StringLit: new("a/b\"c\\d\ne")}},
+					{Param: AnnParam{Kind: AnnParamString, String: "a/b\"c\\d\ne"}},
 				},
 			},
 		},
@@ -257,9 +257,9 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 			want: Annotation{
 				Identifier: "output_array",
 				Args: []AnnExpr{
-					{Params: []AnnParam{
-						{Literal: &Literal{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 3}}}}},
-						{Literal: &Literal{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 4}}}}},
+					{IsArray: true, Array: []AnnParam{
+						{Kind: AnnParamLiteral, Literal: Literal{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 3}}}}},
+						{Kind: AnnParamLiteral, Literal: Literal{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 4}}}}},
 					}},
 				},
 			},
@@ -288,13 +288,16 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 			want: Annotation{
 				Identifier: "seq_search",
 				Args: []AnnExpr{
-					{Params: []AnnParam{
-						{Annotation: &Annotation{
+					{IsArray: true, Array: []AnnParam{
+						{Kind: AnnParamAnnotation, Annotation: &Annotation{
 							Identifier: "int_search",
 							Args: []AnnExpr{
-								{Params: []AnnParam{{VarID: new("x")}, {VarID: new("y")}}},
-								{Param: &AnnParam{VarID: new("first_fail")}},
-								{Param: &AnnParam{VarID: new("indomain_min")}},
+								{IsArray: true, Array: []AnnParam{
+									{Kind: AnnParamVarID, String: "x"},
+									{Kind: AnnParamVarID, String: "y"},
+								}},
+								{Param: AnnParam{Kind: AnnParamVarID, String: "first_fail"}},
+								{Param: AnnParam{Kind: AnnParamVarID, String: "indomain_min"}},
 							},
 						}},
 					}},
@@ -313,7 +316,7 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 			want: Annotation{
 				Identifier: "foo",
 				Args: []AnnExpr{
-					{Params: []AnnParam{}},
+					{IsArray: true, Array: []AnnParam{}},
 				},
 			},
 		},
@@ -328,7 +331,7 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 			want: Annotation{
 				Identifier: "foo",
 				Args: []AnnExpr{
-					{Param: &AnnParam{VarID: new("x")}},
+					{Param: AnnParam{Kind: AnnParamVarID, String: "x"}},
 				},
 			},
 		},
@@ -345,7 +348,7 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 			want: Annotation{
 				Identifier: "foo",
 				Args: []AnnExpr{
-					{Params: []AnnParam{{VarID: new("x")}}},
+					{IsArray: true, Array: []AnnParam{{Kind: AnnParamVarID, String: "x"}}},
 				},
 			},
 		},
@@ -440,7 +443,7 @@ func TestParse_annotations(t *testing.T) {
 						{
 							Identifier: "mzn_path",
 							Args: []AnnExpr{
-								{Param: &AnnParam{StringLit: new("foo/bar")}},
+								{Param: AnnParam{Kind: AnnParamString, String: "foo/bar"}},
 							},
 						},
 					},
@@ -458,9 +461,9 @@ func TestParse_annotations(t *testing.T) {
 						{
 							Identifier: "output_array",
 							Args: []AnnExpr{
-								{Params: []AnnParam{
-									{Literal: &Literal{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 3}}}}},
-									{Literal: &Literal{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 4}}}}},
+								{IsArray: true, Array: []AnnParam{
+									{Kind: AnnParamLiteral, Literal: Literal{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 3}}}}},
+									{Kind: AnnParamLiteral, Literal: Literal{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 4}}}}},
 								}},
 							},
 						},
@@ -477,13 +480,16 @@ func TestParse_annotations(t *testing.T) {
 						{
 							Identifier: "seq_search",
 							Args: []AnnExpr{
-								{Params: []AnnParam{
-									{Annotation: &Annotation{
+								{IsArray: true, Array: []AnnParam{
+									{Kind: AnnParamAnnotation, Annotation: &Annotation{
 										Identifier: "int_search",
 										Args: []AnnExpr{
-											{Params: []AnnParam{{VarID: new("x")}, {VarID: new("y")}}},
-											{Param: &AnnParam{VarID: new("first_fail")}},
-											{Param: &AnnParam{VarID: new("indomain_min")}},
+											{IsArray: true, Array: []AnnParam{
+												{Kind: AnnParamVarID, String: "x"},
+												{Kind: AnnParamVarID, String: "y"},
+											}},
+											{Param: AnnParam{Kind: AnnParamVarID, String: "first_fail"}},
+											{Param: AnnParam{Kind: AnnParamVarID, String: "indomain_min"}},
 										},
 									}},
 								}},
@@ -502,7 +508,7 @@ func TestParse_annotations(t *testing.T) {
 					Annotations: []Annotation{
 						{
 							Identifier: "foo",
-							Args:       []AnnExpr{{Params: []AnnParam{}}},
+							Args:       []AnnExpr{{IsArray: true, Array: []AnnParam{}}},
 						},
 					},
 				},
@@ -517,7 +523,7 @@ func TestParse_annotations(t *testing.T) {
 					Annotations: []Annotation{
 						{
 							Identifier: "foo",
-							Args:       []AnnExpr{{Param: &AnnParam{VarID: new("x")}}},
+							Args:       []AnnExpr{{Param: AnnParam{Kind: AnnParamVarID, String: "x"}}},
 						},
 					},
 				},
@@ -532,7 +538,7 @@ func TestParse_annotations(t *testing.T) {
 					Annotations: []Annotation{
 						{
 							Identifier: "foo",
-							Args:       []AnnExpr{{Params: []AnnParam{{VarID: new("x")}}}},
+							Args:       []AnnExpr{{IsArray: true, Array: []AnnParam{{Kind: AnnParamVarID, String: "x"}}}},
 						},
 					},
 				},
@@ -544,11 +550,11 @@ func TestParse_annotations(t *testing.T) {
 func TestFindAndHasAnnotation(t *testing.T) {
 	first := Annotation{
 		Identifier: "defines_var",
-		Args:       []AnnExpr{{Param: &AnnParam{VarID: new("x")}}},
+		Args:       []AnnExpr{{Param: AnnParam{Kind: AnnParamVarID, String: "x"}}},
 	}
 	second := Annotation{
 		Identifier: "defines_var",
-		Args:       []AnnExpr{{Param: &AnnParam{VarID: new("y")}}},
+		Args:       []AnnExpr{{Param: AnnParam{Kind: AnnParamVarID, String: "y"}}},
 	}
 	outputVar := Annotation{Identifier: "output_var"}
 
@@ -623,11 +629,11 @@ func TestParse_annotationScalarVsSingleElementArray(t *testing.T) {
 
 	wantScalar := Annotation{
 		Identifier: "foo",
-		Args:       []AnnExpr{{Param: &AnnParam{VarID: new("x")}}},
+		Args:       []AnnExpr{{Param: AnnParam{Kind: AnnParamVarID, String: "x"}}},
 	}
 	wantArray := Annotation{
 		Identifier: "foo",
-		Args:       []AnnExpr{{Params: []AnnParam{{VarID: new("x")}}}},
+		Args:       []AnnExpr{{IsArray: true, Array: []AnnParam{{Kind: AnnParamVarID, String: "x"}}}},
 	}
 
 	if diff := cmp.Diff(wantScalar, gotScalar); diff != "" {
@@ -638,5 +644,40 @@ func TestParse_annotationScalarVsSingleElementArray(t *testing.T) {
 	}
 	if cmp.Equal(gotScalar, gotArray) {
 		t.Errorf("foo(x) and foo([x]) produced identical ASTs: %+v", gotScalar)
+	}
+}
+
+func TestParse_annotationVarIDVsStringLiteral(t *testing.T) {
+	t.Parallel()
+
+	varIDModel, err := ParseModel(strings.NewReader(`var int: x :: foo(x);`))
+	if err != nil {
+		t.Fatalf("ParseModel(varID): unexpected error: %v", err)
+	}
+	stringModel, err := ParseModel(strings.NewReader(`var int: x :: foo("x");`))
+	if err != nil {
+		t.Fatalf("ParseModel(string): unexpected error: %v", err)
+	}
+
+	gotVarID := varIDModel.VarDeclarations[0].Annotations[0]
+	gotString := stringModel.VarDeclarations[0].Annotations[0]
+
+	wantVarID := Annotation{
+		Identifier: "foo",
+		Args:       []AnnExpr{{Param: AnnParam{Kind: AnnParamVarID, String: "x"}}},
+	}
+	wantString := Annotation{
+		Identifier: "foo",
+		Args:       []AnnExpr{{Param: AnnParam{Kind: AnnParamString, String: "x"}}},
+	}
+
+	if diff := cmp.Diff(wantVarID, gotVarID); diff != "" {
+		t.Errorf("foo(x) mismatch (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(wantString, gotString); diff != "" {
+		t.Errorf(`foo("x") mismatch (-want +got):`+"\n%s", diff)
+	}
+	if cmp.Equal(gotVarID, gotString) {
+		t.Errorf(`foo(x) and foo("x") produced identical ASTs: %+v`, gotVarID)
 	}
 }

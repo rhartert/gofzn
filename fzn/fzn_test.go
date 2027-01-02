@@ -288,7 +288,17 @@ func TestParse_parameter(t *testing.T) {
 				ParamDeclaration: &ParamDeclaration{
 					Identifier: "foo",
 					Type:       ParTypeInt,
-					Literals:   []Literal{{Int: new(42)}},
+					Literals:   []Literal{{Kind: LiteralInt, Int: 42}},
+				},
+			},
+		},
+		{
+			input: "int: zero = 0;",
+			want: instruction{
+				ParamDeclaration: &ParamDeclaration{
+					Identifier: "zero",
+					Type:       ParTypeInt,
+					Literals:   []Literal{{Kind: LiteralInt, Int: 0}},
 				},
 			},
 		},
@@ -298,7 +308,17 @@ func TestParse_parameter(t *testing.T) {
 				ParamDeclaration: &ParamDeclaration{
 					Identifier: "foo",
 					Type:       ParTypeBool,
-					Literals:   []Literal{{Bool: new(true)}},
+					Literals:   []Literal{{Kind: LiteralBool, Bool: true}},
+				},
+			},
+		},
+		{
+			input: "bool: f = false;",
+			want: instruction{
+				ParamDeclaration: &ParamDeclaration{
+					Identifier: "f",
+					Type:       ParTypeBool,
+					Literals:   []Literal{{Kind: LiteralBool, Bool: false}},
 				},
 			},
 		},
@@ -308,7 +328,17 @@ func TestParse_parameter(t *testing.T) {
 				ParamDeclaration: &ParamDeclaration{
 					Identifier: "foo",
 					Type:       ParTypeFloat,
-					Literals:   []Literal{{Float: new(42.0)}},
+					Literals:   []Literal{{Kind: LiteralFloat, Float: 42.0}},
+				},
+			},
+		},
+		{
+			input: "float: zero = 0.0;",
+			want: instruction{
+				ParamDeclaration: &ParamDeclaration{
+					Identifier: "zero",
+					Type:       ParTypeFloat,
+					Literals:   []Literal{{Kind: LiteralFloat, Float: 0.0}},
 				},
 			},
 		},
@@ -318,7 +348,7 @@ func TestParse_parameter(t *testing.T) {
 				ParamDeclaration: &ParamDeclaration{
 					Identifier: "foo",
 					Type:       ParTypeSetOfInt,
-					Literals: []Literal{{SetInt: &SetIntLit{
+					Literals: []Literal{{Kind: LiteralSetInt, SetInt: &SetIntLit{
 						Ranges: []IntRange{{Min: 42, Max: 42}, {Min: 44, Max: 45}},
 					}}},
 				},
@@ -332,8 +362,8 @@ func TestParse_parameter(t *testing.T) {
 					Type:       ParTypeInt,
 					Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
 					Literals: []Literal{
-						{Int: new(42)},
-						{Int: new(1337)},
+						{Kind: LiteralInt, Int: 42},
+						{Kind: LiteralInt, Int: 1337},
 					},
 				},
 			},
@@ -637,7 +667,7 @@ func TestParse_variables(t *testing.T) {
 						IntDomain: []IntRange{{Min: 0, Max: 5}},
 					},
 					Annotations: []Annotation{{Identifier: "output_var"}},
-					Exprs:       []BasicExpr{{Literal: Literal{Int: new(3)}}},
+					Exprs:       []BasicExpr{{Literal: Literal{Kind: LiteralInt, Int: 3}}},
 				},
 			},
 		},
@@ -649,7 +679,7 @@ func TestParse_variables(t *testing.T) {
 					Variable: Variable{
 						Type: VarTypeBool,
 					},
-					Exprs: []BasicExpr{{Literal: Literal{Bool: new(true)}}},
+					Exprs: []BasicExpr{{Literal: Literal{Kind: LiteralBool, Bool: true}}},
 				},
 			},
 		},
@@ -661,7 +691,7 @@ func TestParse_variables(t *testing.T) {
 					Variable: Variable{
 						Type: VarTypeFloat,
 					},
-					Exprs: []BasicExpr{{Literal: Literal{Float: new(1.5)}}},
+					Exprs: []BasicExpr{{Literal: Literal{Kind: LiteralFloat, Float: 1.5}}},
 				},
 			},
 		},
@@ -721,7 +751,7 @@ func TestParse_constraint(t *testing.T) {
 				Constraint: &Constraint{
 					Identifier: "foobar",
 					Expressions: []Expr{
-						{Expr: new(BasicExpr{Identifier: "X_VAR"})},
+						{Basic: BasicExpr{Identifier: "X_VAR"}},
 					},
 				},
 			},
@@ -732,10 +762,32 @@ func TestParse_constraint(t *testing.T) {
 				Constraint: &Constraint{
 					Identifier: "foobar",
 					Expressions: []Expr{
-						{Expr: new(BasicExpr{Identifier: "X_VAR"})},
-						{Expr: new(BasicExpr{Identifier: "Y_VAR"})},
+						{Basic: BasicExpr{Identifier: "X_VAR"}},
+						{Basic: BasicExpr{Identifier: "Y_VAR"}},
 					},
 					Annotations: []Annotation{{Identifier: "bar"}},
+				},
+			},
+		},
+		{
+			input: "constraint foobar([]);",
+			want: instruction{
+				Constraint: &Constraint{
+					Identifier: "foobar",
+					Expressions: []Expr{
+						{IsArray: true, Array: []BasicExpr{}},
+					},
+				},
+			},
+		},
+		{
+			input: "constraint foobar([X_VAR]);",
+			want: instruction{
+				Constraint: &Constraint{
+					Identifier: "foobar",
+					Expressions: []Expr{
+						{IsArray: true, Array: []BasicExpr{{Identifier: "X_VAR"}}},
+					},
 				},
 			},
 		},
@@ -745,7 +797,8 @@ func TestParse_constraint(t *testing.T) {
 				Constraint: &Constraint{
 					Identifier: "foobar",
 					Expressions: []Expr{{
-						Exprs: []BasicExpr{
+						IsArray: true,
+						Array: []BasicExpr{
 							{Identifier: "X_VAR"},
 							{Identifier: "Y_VAR"},
 						},
