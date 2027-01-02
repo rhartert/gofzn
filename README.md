@@ -1,7 +1,6 @@
 # Go FlatZinc
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/rhartert/gofzn.svg)](https://pkg.go.dev/github.com/rhartert/gofzn)
-[![Go Report Card](https://goreportcard.com/badge/github.com/rhartert/gofzn)](https://goreportcard.com/report/github.com/rhartert/gofzn)
 [![Tests](https://github.com/rhartert/gofzn/actions/workflows/test.yml/badge.svg)](https://github.com/rhartert/gofzn/actions/workflows/test.yml)
 [![Lint](https://github.com/rhartert/gofzn/actions/workflows/lint.yml/badge.svg)](https://github.com/rhartert/gofzn/actions/workflows/lint.yml)
 
