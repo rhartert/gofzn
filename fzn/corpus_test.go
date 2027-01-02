@@ -198,69 +198,69 @@ func TestCorpus_allConstructs(t *testing.T) {
 			{
 				Identifier: "p_bool",
 				Type:       ParTypeBool,
-				Literals:   []Literal{{Bool: new(true)}},
+				Literals:   []Literal{{Kind: LiteralBool, Bool: true}},
 			},
 			{
 				Identifier: "p_int",
 				Type:       ParTypeInt,
-				Literals:   []Literal{{Int: new(16)}},
+				Literals:   []Literal{{Kind: LiteralInt, Int: 16}},
 			},
 			{
 				Identifier: "p_oct",
 				Type:       ParTypeInt,
-				Literals:   []Literal{{Int: new(-7)}},
+				Literals:   []Literal{{Kind: LiteralInt, Int: -7}},
 			},
 			{
 				Identifier: "p_float_sci",
 				Type:       ParTypeFloat,
-				Literals:   []Literal{{Float: new(1e5)}},
+				Literals:   []Literal{{Kind: LiteralFloat, Float: 1e5}},
 			},
 			{
 				Identifier: "p_float_exp",
 				Type:       ParTypeFloat,
-				Literals:   []Literal{{Float: new(42.0)}},
+				Literals:   []Literal{{Kind: LiteralFloat, Float: 42.0}},
 			},
 			{
 				Identifier: "p_set_empty",
 				Type:       ParTypeSetOfInt,
-				Literals:   []Literal{{SetInt: &SetIntLit{Ranges: []IntRange{}}}},
+				Literals:   []Literal{{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{}}}},
 			},
 			{
 				Identifier: "p_set_range",
 				Type:       ParTypeSetOfInt,
-				Literals:   []Literal{{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 5}}}}},
+				Literals:   []Literal{{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 5}}}}},
 			},
 			{
 				Identifier: "p_set_discrete",
 				Type:       ParTypeSetOfInt,
-				Literals:   []Literal{{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 1}, {Min: 3, Max: 3}, {Min: 5, Max: 5}}}}},
+				Literals:   []Literal{{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 1}, {Min: 3, Max: 3}, {Min: 5, Max: 5}}}}},
 			},
 			{
 				Identifier: "pa_bool",
 				Type:       ParTypeBool,
 				Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
-				Literals:   []Literal{{Bool: new(true)}, {Bool: new(false)}},
+				Literals:   []Literal{{Kind: LiteralBool, Bool: true}, {Kind: LiteralBool, Bool: false}},
 			},
 			{
 				Identifier: "pa_int",
 				Type:       ParTypeInt,
 				Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
-				Literals:   []Literal{{Int: new(-1)}, {Int: new(42)}},
+				Literals:   []Literal{{Kind: LiteralInt, Int: -1}, {Kind: LiteralInt, Int: 42}},
 			},
 			{
 				Identifier: "pa_float",
 				Type:       ParTypeFloat,
 				Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
-				Literals:   []Literal{{Float: new(0.25)}, {Float: new(0.01)}},
+				Literals:   []Literal{{Kind: LiteralFloat, Float: 0.25}, {Kind: LiteralFloat, Float: 0.01}},
 			},
 			{
 				Identifier: "pa_set",
 				Type:       ParTypeSetOfInt,
 				Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 3}},
 				Literals: []Literal{
-					{SetInt: &SetIntLit{Ranges: []IntRange{}}},
-					{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 2}}}},
-					{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 2, Max: 2}, {Min: 4, Max: 4}}}},
+					{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{}}},
+					{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 2}}}},
+					{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 2, Max: 2}, {Min: 4, Max: 4}}}},
 				},
 			},
 		},
@@ -269,7 +269,7 @@ func TestCorpus_allConstructs(t *testing.T) {
 				Identifier:  "vb",
 				Variable:    Variable{Type: VarTypeBool},
 				Annotations: []Annotation{{Identifier: "output_var"}},
-				Exprs:       []BasicExpr{{Literal: Literal{Bool: new(false)}}},
+				Exprs:       []BasicExpr{{Literal: Literal{Kind: LiteralBool, Bool: false}}},
 			},
 			{
 				Identifier: "vi",
@@ -347,9 +347,9 @@ func TestCorpus_allConstructs(t *testing.T) {
 					{
 						Identifier: "output_array",
 						Args: []AnnExpr{
-							{Params: []AnnParam{
-								{Literal: &Literal{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 3}}}}},
-								{Literal: &Literal{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 4}}}}},
+							{IsArray: true, Array: []AnnParam{
+								{Kind: AnnParamLiteral, Literal: Literal{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 3}}}}},
+								{Kind: AnnParamLiteral, Literal: Literal{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 4}}}}},
 							}},
 						},
 					},
@@ -361,25 +361,25 @@ func TestCorpus_allConstructs(t *testing.T) {
 			{
 				Identifier: "full_pred",
 				Expressions: []Expr{
-					{Expr: new(BasicExpr{Identifier: "pa_int"})},
-					{Exprs: []BasicExpr{{Identifier: "vi"}, {Identifier: "vr"}}},
-					{Expr: new(BasicExpr{Identifier: "vsr"})},
-					{Expr: new(BasicExpr{Identifier: "p_set_range"})},
-					{Expr: new(BasicExpr{Identifier: "p_bool"})},
-					{Expr: new(BasicExpr{Identifier: "p_float_sci"})},
-					{Expr: new(BasicExpr{Identifier: "p_int"})},
+					{Basic: BasicExpr{Identifier: "pa_int"}},
+					{IsArray: true, Array: []BasicExpr{{Identifier: "vi"}, {Identifier: "vr"}}},
+					{Basic: BasicExpr{Identifier: "vsr"}},
+					{Basic: BasicExpr{Identifier: "p_set_range"}},
+					{Basic: BasicExpr{Identifier: "p_bool"}},
+					{Basic: BasicExpr{Identifier: "p_float_sci"}},
+					{Basic: BasicExpr{Identifier: "p_int"}},
 				},
 				Annotations: []Annotation{
 					{
 						Identifier: "defines_var",
 						Args: []AnnExpr{
-							{Param: &AnnParam{VarID: new("_objective")}},
+							{Param: AnnParam{Kind: AnnParamVarID, String: "_objective"}},
 						},
 					},
 					{
 						Identifier: "mzn_path",
 						Args: []AnnExpr{
-							{Param: &AnnParam{StringLit: new("model.mzn|12|5")}},
+							{Param: AnnParam{Kind: AnnParamString, String: "model.mzn|12|5"}},
 						},
 					},
 				},
@@ -393,14 +393,18 @@ func TestCorpus_allConstructs(t *testing.T) {
 					{
 						Identifier: "seq_search",
 						Args: []AnnExpr{
-							{Params: []AnnParam{
+							{IsArray: true, Array: []AnnParam{
 								{
+									Kind: AnnParamAnnotation,
 									Annotation: &Annotation{
 										Identifier: "int_search",
 										Args: []AnnExpr{
-											{Params: []AnnParam{{VarID: new("vi")}, {VarID: new("vr")}}},
-											{Param: &AnnParam{VarID: new("first_fail")}},
-											{Param: &AnnParam{VarID: new("indomain_min")}},
+											{IsArray: true, Array: []AnnParam{
+												{Kind: AnnParamVarID, String: "vi"},
+												{Kind: AnnParamVarID, String: "vr"},
+											}},
+											{Param: AnnParam{Kind: AnnParamVarID, String: "first_fail"}},
+											{Param: AnnParam{Kind: AnnParamVarID, String: "indomain_min"}},
 										},
 									},
 								},
@@ -435,7 +439,7 @@ func TestCorpus_largeSingleLineModel(t *testing.T) {
 		}
 		v := i + 1
 		fmt.Fprintf(&b, "%d", v)
-		wantCoeffs[i] = Literal{Int: new(v)}
+		wantCoeffs[i] = Literal{Kind: LiteralInt, Int: v}
 	}
 	b.WriteString("]; var 0..1000000: total :: output_var; ")
 	b.WriteString("constraint big_sum(coeffs, [total], total); ")
@@ -487,9 +491,9 @@ func TestCorpus_largeSingleLineModel(t *testing.T) {
 			{
 				Identifier: "big_sum",
 				Expressions: []Expr{
-					{Expr: new(BasicExpr{Identifier: "coeffs"})},
-					{Exprs: []BasicExpr{{Identifier: "total"}}},
-					{Expr: new(BasicExpr{Identifier: "total"})},
+					{Basic: BasicExpr{Identifier: "coeffs"}},
+					{IsArray: true, Array: []BasicExpr{{Identifier: "total"}}},
+					{Basic: BasicExpr{Identifier: "total"}},
 				},
 			},
 		},

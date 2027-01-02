@@ -68,7 +68,7 @@ solve
 						Identifier: "coeffs",
 						Type:       ParTypeInt,
 						Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
-						Literals:   []Literal{{Int: new(10)}, {Int: new(20)}},
+						Literals:   []Literal{{Kind: LiteralInt, Int: 10}, {Kind: LiteralInt, Int: 20}},
 					},
 				},
 				VarDeclarations: []VarDeclaration{
@@ -82,20 +82,20 @@ solve
 							{
 								Identifier: "mzn_path",
 								Args: []AnnExpr{
-									{Param: &AnnParam{StringLit: new(`dir/file;name"quoted\;end%notcomment\`)}},
+									{Param: AnnParam{Kind: AnnParamString, String: `dir/file;name"quoted\;end%notcomment\`}},
 								},
 							},
 							{Identifier: "output_var"},
 						},
-						Exprs: []BasicExpr{{Literal: Literal{Int: new(3)}}},
+						Exprs: []BasicExpr{{Literal: Literal{Kind: LiteralInt, Int: 3}}},
 					},
 				},
 				Constraints: []Constraint{
 					{
 						Identifier: "my_pred",
 						Expressions: []Expr{
-							{Expr: new(BasicExpr{Identifier: "x"})},
-							{Exprs: []BasicExpr{{Identifier: "x"}, {Literal: Literal{Int: new(2)}}}},
+							{Basic: BasicExpr{Identifier: "x"}},
+							{IsArray: true, Array: []BasicExpr{{Identifier: "x"}, {Literal: Literal{Kind: LiteralInt, Int: 2}}}},
 						},
 						Annotations: []Annotation{{Identifier: "domain"}},
 					},
@@ -108,13 +108,13 @@ solve
 							{
 								Identifier: "seq_search",
 								Args: []AnnExpr{
-									{Params: []AnnParam{
-										{Annotation: &Annotation{
+									{IsArray: true, Array: []AnnParam{
+										{Kind: AnnParamAnnotation, Annotation: &Annotation{
 											Identifier: "int_search",
 											Args: []AnnExpr{
-												{Params: []AnnParam{{VarID: new("x")}}},
-												{Param: &AnnParam{VarID: new("first_fail")}},
-												{Param: &AnnParam{VarID: new("indomain_min")}},
+												{IsArray: true, Array: []AnnParam{{Kind: AnnParamVarID, String: "x"}}},
+												{Param: AnnParam{Kind: AnnParamVarID, String: "first_fail"}},
+												{Param: AnnParam{Kind: AnnParamVarID, String: "indomain_min"}},
 											},
 										}},
 									}},
@@ -150,7 +150,7 @@ solve
 					{
 						Identifier: "x",
 						Variable:   Variable{Type: VarTypeInt},
-						Exprs:      []BasicExpr{{Literal: Literal{Int: new(1)}}},
+						Exprs:      []BasicExpr{{Literal: Literal{Kind: LiteralInt, Int: 1}}},
 					},
 				},
 				SolveGoals: []SolveGoal{{SolveMethod: SolveMethodSatisfy}},
@@ -198,7 +198,7 @@ func TestParse_longLineExceedsScannerLimit(t *testing.T) {
 			b.WriteString(", ")
 		}
 		fmt.Fprintf(&b, "%d", i)
-		wantLits[i] = Literal{Int: new(i)}
+		wantLits[i] = Literal{Kind: LiteralInt, Int: i}
 	}
 	b.WriteString("];\n")
 

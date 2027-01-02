@@ -78,14 +78,14 @@ func parseAnnExpr(p *parser) (AnnExpr, error) {
 		if err != nil {
 			return AnnExpr{}, err
 		}
-		return AnnExpr{Param: &param}, nil
+		return AnnExpr{Param: param}, nil
 	}
 
 	params, err := parseAnnParamArray(p)
 	if err != nil {
 		return AnnExpr{}, err
 	}
-	return AnnExpr{Params: params}, nil
+	return AnnExpr{IsArray: true, Array: params}, nil
 }
 
 // parseAnnParamArray parses the body of a bracketed annotation parameter array
@@ -114,30 +114,30 @@ func parseAnnParamArray(p *parser) ([]AnnParam, error) {
 func parseAnnParam(p *parser) (AnnParam, error) {
 	switch {
 	case isLiteral(p):
-		ble, err := parseLiteral(p)
+		lit, err := parseLiteral(p)
 		if err != nil {
 			return AnnParam{}, err
 		}
-		return AnnParam{Literal: &ble}, nil
+		return AnnParam{Kind: AnnParamLiteral, Literal: lit}, nil
 	case isIdentifier(p):
 		if p.lookAhead(1).Type == tok.TupleStart {
 			a, err := parseAnnotation(p)
 			if err != nil {
 				return AnnParam{}, err
 			}
-			return AnnParam{Annotation: &a}, nil
+			return AnnParam{Kind: AnnParamAnnotation, Annotation: &a}, nil
 		}
 		id, err := parseIdentifier(p)
 		if err != nil {
 			return AnnParam{}, err
 		}
-		return AnnParam{VarID: &id}, nil
+		return AnnParam{Kind: AnnParamVarID, String: id}, nil
 	case isStringLit(p):
 		sl, err := parseStringLit(p)
 		if err != nil {
 			return AnnParam{}, err
 		}
-		return AnnParam{StringLit: &sl}, nil
+		return AnnParam{Kind: AnnParamString, String: sl}, nil
 	default:
 		return AnnParam{}, fmt.Errorf("unknown basicAnnExpr: %s", p.lookAhead(0))
 	}

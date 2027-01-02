@@ -21,8 +21,8 @@ var testCakesModel = Model{
 			Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
 			Type:       ParTypeInt,
 			Literals: []Literal{
-				{Int: new(250)},
-				{Int: new(200)},
+				{Kind: LiteralInt, Int: 250},
+				{Kind: LiteralInt, Int: 200},
 			},
 		},
 		{
@@ -30,8 +30,8 @@ var testCakesModel = Model{
 			Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
 			Type:       ParTypeInt,
 			Literals: []Literal{
-				{Int: new(75)},
-				{Int: new(150)},
+				{Kind: LiteralInt, Int: 75},
+				{Kind: LiteralInt, Int: 150},
 			},
 		},
 		{
@@ -39,8 +39,8 @@ var testCakesModel = Model{
 			Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
 			Type:       ParTypeInt,
 			Literals: []Literal{
-				{Int: new(100)},
-				{Int: new(150)},
+				{Kind: LiteralInt, Int: 100},
+				{Kind: LiteralInt, Int: 150},
 			},
 		},
 	},
@@ -74,47 +74,46 @@ var testCakesModel = Model{
 		{
 			Identifier: "int_lin_le",
 			Expressions: []Expr{
-
-				{Expr: new(BasicExpr{Identifier: "X_INTRODUCED_2_"})},
-				{Exprs: []BasicExpr{{Identifier: "b"}, {Identifier: "c"}}},
-				{Expr: new(BasicExpr{Literal: Literal{Int: new(4000)}})},
+				{Basic: BasicExpr{Identifier: "X_INTRODUCED_2_"}},
+				{IsArray: true, Array: []BasicExpr{{Identifier: "b"}, {Identifier: "c"}}},
+				{Basic: BasicExpr{Literal: Literal{Kind: LiteralInt, Int: 4000}}},
 			},
 		},
 		{
 			Identifier: "int_lin_le",
 			Expressions: []Expr{
-				{Expr: new(BasicExpr{Identifier: "X_INTRODUCED_6_"})},
-				{Exprs: []BasicExpr{{Identifier: "b"}, {Identifier: "c"}}},
-				{Expr: new(BasicExpr{Literal: Literal{Int: new(2000)}})},
+				{Basic: BasicExpr{Identifier: "X_INTRODUCED_6_"}},
+				{IsArray: true, Array: []BasicExpr{{Identifier: "b"}, {Identifier: "c"}}},
+				{Basic: BasicExpr{Literal: Literal{Kind: LiteralInt, Int: 2000}}},
 			},
 		},
 		{
 			Identifier: "int_lin_le",
 			Expressions: []Expr{
-				{Expr: new(BasicExpr{Identifier: "X_INTRODUCED_8_"})},
-				{Exprs: []BasicExpr{{Identifier: "b"}, {Identifier: "c"}}},
-				{Expr: new(BasicExpr{Literal: Literal{Int: new(500)}})},
+				{Basic: BasicExpr{Identifier: "X_INTRODUCED_8_"}},
+				{IsArray: true, Array: []BasicExpr{{Identifier: "b"}, {Identifier: "c"}}},
+				{Basic: BasicExpr{Literal: Literal{Kind: LiteralInt, Int: 500}}},
 			},
 		},
 		{
 			Identifier: "int_lin_eq",
 			Expressions: []Expr{
-				{Exprs: []BasicExpr{
-					{Literal: Literal{Int: new(400)}},
-					{Literal: Literal{Int: new(450)}},
-					{Literal: Literal{Int: new(-1)}},
+				{IsArray: true, Array: []BasicExpr{
+					{Literal: Literal{Kind: LiteralInt, Int: 400}},
+					{Literal: Literal{Kind: LiteralInt, Int: 450}},
+					{Literal: Literal{Kind: LiteralInt, Int: -1}},
 				}},
-				{Exprs: []BasicExpr{
+				{IsArray: true, Array: []BasicExpr{
 					{Identifier: "b"},
 					{Identifier: "c"},
 					{Identifier: "X_INTRODUCED_0_"},
 				}},
-				{Expr: new(BasicExpr{Literal: Literal{Int: new(0)}})},
+				{Basic: BasicExpr{Literal: Literal{Kind: LiteralInt, Int: 0}}},
 			},
 			Annotations: []Annotation{
 				{Identifier: "ctx_pos"},
 				{Identifier: "defines_var", Args: []AnnExpr{
-					{Param: &AnnParam{VarID: new("X_INTRODUCED_0_")}},
+					{Param: AnnParam{Kind: AnnParamVarID, String: "X_INTRODUCED_0_"}},
 				}},
 			},
 		},

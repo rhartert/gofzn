@@ -43,7 +43,7 @@ func parseLiteral(p *parser) (Literal, error) {
 		if err != nil {
 			return Literal{}, err
 		}
-		return Literal{SetInt: &s}, nil
+		return Literal{Kind: LiteralSetInt, SetInt: &s}, nil
 	}
 
 	if isSetFloatLit(p) {
@@ -51,7 +51,7 @@ func parseLiteral(p *parser) (Literal, error) {
 		if err != nil {
 			return Literal{}, err
 		}
-		return Literal{SetFloat: &s}, nil
+		return Literal{Kind: LiteralSetFloat, SetFloat: &s}, nil
 	}
 
 	switch tt := p.lookAhead(0).Type; tt {
@@ -60,19 +60,19 @@ func parseLiteral(p *parser) (Literal, error) {
 		if err != nil {
 			return Literal{}, err
 		}
-		return Literal{Bool: &b}, nil
+		return Literal{Kind: LiteralBool, Bool: b}, nil
 	case tok.IntLit:
 		i, err := parseIntLit(p)
 		if err != nil {
 			return Literal{}, err
 		}
-		return Literal{Int: &i}, nil
+		return Literal{Kind: LiteralInt, Int: i}, nil
 	case tok.FloatLit:
 		f, err := parseFloatLit(p)
 		if err != nil {
 			return Literal{}, err
 		}
-		return Literal{Float: &f}, nil
+		return Literal{Kind: LiteralFloat, Float: f}, nil
 	default:
 		return Literal{}, fmt.Errorf("token is not part of valid literal: %s", tt)
 	}
