@@ -17,31 +17,31 @@ func isConstraint(p *parser) bool {
 	return p.lookAhead(0).Type == tok.Constraint
 }
 
-func parseConstraint(p *parser) (*Constraint, error) {
+func parseConstraint(p *parser) (Constraint, error) {
 	if !p.nextIf(tok.Constraint) {
-		return nil, fmt.Errorf("constraints should start with Constraint")
+		return Constraint{}, fmt.Errorf("constraints should start with Constraint")
 	}
 
 	id, err := parseIdentifier(p)
 	if err != nil {
-		return nil, fmt.Errorf("error parsing constraint identifier: %w", err)
+		return Constraint{}, fmt.Errorf("error parsing constraint identifier: %w", err)
 	}
 
 	exprs, err := parseConstraintExprs(p)
 	if err != nil {
-		return nil, err
+		return Constraint{}, err
 	}
 
 	anns, err := parseAnnotations(p)
 	if err != nil {
-		return nil, fmt.Errorf("error parsing constraint annotations: %w", err)
+		return Constraint{}, fmt.Errorf("error parsing constraint annotations: %w", err)
 	}
 
 	if !p.nextIf(tok.EOI) {
-		return nil, fmt.Errorf("missing end of constraint declaration ';'")
+		return Constraint{}, fmt.Errorf("missing end of constraint declaration ';'")
 	}
 
-	return &Constraint{
+	return Constraint{
 		Identifier:  id,
 		Expressions: exprs,
 		Annotations: anns,
