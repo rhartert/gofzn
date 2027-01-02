@@ -114,10 +114,10 @@ Each item is passed by value, and nested slices (such as `Expressions`, `Annotat
 ## Contributions
 
 Contributions are welcome! Please feel free to submit a pull request or open an
-issue. Also, don't hesitate to reach out at [ren@hartert.email] if you plan
+issue. Also, don't hesitate to reach out at [r@hrtrt.io] if you plan
 to use this parser for your own project.
 
-[ren@hartert.email]: mailto:ren@hartert.email
+[r@hrtrt.io]: mailto:r@hrtrt.io
 [MiniZinc]: https://www.minizinc.org/
 [Lexical Scanning in Go]: https://www.youtube.com/watch?v=HxaD_trXwRE
 [recursive descent parser]: https://en.wikipedia.org/wiki/Recursive_descent_parser
