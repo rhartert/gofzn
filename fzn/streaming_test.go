@@ -81,8 +81,8 @@ solve
 						Annotations: []Annotation{
 							{
 								Identifier: "mzn_path",
-								Parameters: [][]AnnParam{
-									{{StringLit: new(`dir/file;name"quoted\;end%notcomment\`)}},
+								Args: []AnnExpr{
+									{Param: &AnnParam{StringLit: new(`dir/file;name"quoted\;end%notcomment\`)}},
 								},
 							},
 							{Identifier: "output_var"},
@@ -107,15 +107,17 @@ solve
 						Annotations: []Annotation{
 							{
 								Identifier: "seq_search",
-								Parameters: [][]AnnParam{
-									{{Annotation: &Annotation{
-										Identifier: "int_search",
-										Parameters: [][]AnnParam{
-											{{VarID: new("x")}},
-											{{VarID: new("first_fail")}},
-											{{VarID: new("indomain_min")}},
-										},
-									}}},
+								Args: []AnnExpr{
+									{Params: []AnnParam{
+										{Annotation: &Annotation{
+											Identifier: "int_search",
+											Args: []AnnExpr{
+												{Params: []AnnParam{{VarID: new("x")}}},
+												{Param: &AnnParam{VarID: new("first_fail")}},
+												{Param: &AnnParam{VarID: new("indomain_min")}},
+											},
+										}},
+									}},
 								},
 							},
 						},
