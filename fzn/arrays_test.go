@@ -254,3 +254,27 @@ func TestIsArrayOfVar_edgeCases(t *testing.T) {
 		}
 	})
 }
+
+func TestIndexSet_Len(t *testing.T) {
+	testCases := []struct {
+		desc string
+		set  *IndexSet
+		want int
+	}{
+		{desc: "nil", set: nil, want: 0},
+		{desc: "empty 1..0", set: &IndexSet{Start: 1, End: 0}, want: 0},
+		{desc: "inverted 5..3", set: &IndexSet{Start: 5, End: 3}, want: 0},
+		{desc: "singleton 1..1", set: &IndexSet{Start: 1, End: 1}, want: 1},
+		{desc: "zero 0..0", set: &IndexSet{Start: 0, End: 0}, want: 1},
+		{desc: "standard 1..10", set: &IndexSet{Start: 1, End: 10}, want: 10},
+		{desc: "negative to positive -2..2", set: &IndexSet{Start: -2, End: 2}, want: 5},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.desc, func(t *testing.T) {
+			if got := tc.set.Len(); got != tc.want {
+				t.Errorf("Len(): got %d, want %d", got, tc.want)
+			}
+		})
+	}
+}

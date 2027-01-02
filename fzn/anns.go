@@ -6,6 +6,24 @@ import (
 	"github.com/rhartert/gofzn/fzn/tok"
 )
 
+// HasAnnotation reports whether anns contains an annotation with the given
+// identifier.
+func HasAnnotation(anns []Annotation, id string) bool {
+	_, ok := FindAnnotation(anns, id)
+	return ok
+}
+
+// FindAnnotation returns the first annotation in anns with the given
+// identifier and true, or the zero Annotation and false if none matches.
+func FindAnnotation(anns []Annotation, id string) (Annotation, bool) {
+	for _, a := range anns {
+		if a.Identifier == id {
+			return a, true
+		}
+	}
+	return Annotation{}, false
+}
+
 // parseAnnotations parses a sequence of annotations. It returns nil if the
 // sequence is empty.
 func parseAnnotations(p *parser) ([]Annotation, error) {
