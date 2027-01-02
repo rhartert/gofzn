@@ -259,8 +259,8 @@ func TestParserInstruction_parseAnnotation(t *testing.T) {
 				Identifier: "output_array",
 				Parameters: [][]AnnParam{
 					{
-						{Literal: &Literal{SetInt: &SetIntLit{Values: [][]int{{1, 3}}}}},
-						{Literal: &Literal{SetInt: &SetIntLit{Values: [][]int{{1, 4}}}}},
+						{Literal: &Literal{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 3}}}}},
+						{Literal: &Literal{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 4}}}}},
 					},
 				},
 			},
@@ -426,8 +426,8 @@ func TestParse_annotations(t *testing.T) {
 							Identifier: "output_array",
 							Parameters: [][]AnnParam{
 								{
-									{Literal: &Literal{SetInt: &SetIntLit{Values: [][]int{{1, 3}}}}},
-									{Literal: &Literal{SetInt: &SetIntLit{Values: [][]int{{1, 4}}}}},
+									{Literal: &Literal{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 3}}}}},
+									{Literal: &Literal{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 4}}}}},
 								},
 							},
 						},

@@ -46,7 +46,7 @@ func parseSetIntLit(p *parser) (SetIntLit, error) {
 		if err != nil {
 			return SetIntLit{}, err
 		}
-		return SetIntLit{Values: [][]int{{r.Min, r.Max}}}, nil
+		return SetIntLit{Ranges: []IntRange{r}}, nil
 	}
 
 	if p.next().Type != tok.SetStart {
@@ -66,7 +66,7 @@ func parseSetIntLit(p *parser) (SetIntLit, error) {
 		}
 	}
 
-	return SetIntLit{Values: toIntSetRanges(values)}, nil
+	return SetIntLit{Ranges: toIntSetRanges(values)}, nil
 }
 
 func isSetFloatLit(p *parser) bool {
@@ -89,7 +89,7 @@ func parseSetFloatLit(p *parser) (SetFloatLit, error) {
 		if err != nil {
 			return SetFloatLit{}, err
 		}
-		return SetFloatLit{Values: [][]float64{{r.Min, r.Max}}}, nil
+		return SetFloatLit{Ranges: []FloatRange{r}}, nil
 	}
 
 	if p.next().Type != tok.SetStart {
@@ -109,17 +109,17 @@ func parseSetFloatLit(p *parser) (SetFloatLit, error) {
 		}
 	}
 
-	return SetFloatLit{Values: toFloatSetRanges(values)}, nil
+	return SetFloatLit{Ranges: toFloatSetRanges(values)}, nil
 }
 
-func toIntSetRanges(values []int) [][]int {
+func toIntSetRanges(values []int) []IntRange {
 	if len(values) == 0 {
-		return [][]int{}
+		return []IntRange{}
 	}
 
 	slices.Sort(values)
 
-	ranges := make([][]int, 0, len(values))
+	ranges := make([]IntRange, 0, len(values))
 	start := values[0]
 	last := start
 
@@ -128,28 +128,28 @@ func toIntSetRanges(values []int) [][]int {
 			continue
 		}
 		if v != last+1 {
-			ranges = append(ranges, []int{start, last})
+			ranges = append(ranges, IntRange{Min: start, Max: last})
 			start = v
 		}
 		last = v
 	}
-	ranges = append(ranges, []int{start, last})
+	ranges = append(ranges, IntRange{Min: start, Max: last})
 	return ranges
 }
 
-func toFloatSetRanges(values []float64) [][]float64 {
+func toFloatSetRanges(values []float64) []FloatRange {
 	if len(values) == 0 {
-		return [][]float64{}
+		return []FloatRange{}
 	}
 
 	slices.Sort(values)
 
-	ranges := make([][]float64, 0, len(values))
+	ranges := make([]FloatRange, 0, len(values))
 	for i, v := range values {
 		if i > 0 && v == values[i-1] {
 			continue
 		}
-		ranges = append(ranges, []float64{v, v})
+		ranges = append(ranges, FloatRange{Min: v, Max: v})
 	}
 	return ranges
 }

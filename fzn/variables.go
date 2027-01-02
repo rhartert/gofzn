@@ -97,19 +97,19 @@ func parseVariable(p *parser) (Variable, error) {
 		if err != nil {
 			return Variable{}, err
 		}
-		return toFloatDomain(r), nil
+		return Variable{Type: VarTypeFloatRange, FloatDomain: []FloatRange{r}}, nil
 	case tok.IntLit:
 		r, err := parseIntRange(p)
 		if err != nil {
 			return Variable{}, err
 		}
-		return toIntDomain(r), nil
+		return Variable{Type: VarTypeIntRange, IntDomain: []IntRange{r}}, nil
 	case tok.SetStart:
-		is, err := parseSetIntLit(p)
+		s, err := parseSetIntLit(p)
 		if err != nil {
 			return Variable{}, err
 		}
-		return Variable{Type: VarTypeIntSet, IntDomain: &is}, nil
+		return Variable{Type: VarTypeIntSet, IntDomain: s.Ranges}, nil
 	case tok.Set:
 		if p.lookAhead(1).Type == tok.Of && p.lookAhead(2).Type == tok.IntType {
 			p.next() // set
@@ -117,26 +117,12 @@ func parseVariable(p *parser) (Variable, error) {
 			p.next() // int
 			return Variable{Type: VarTypeSetOfInt}, nil
 		}
-		is, err := parseSetOfInt(p)
+		s, err := parseSetOfInt(p)
 		if err != nil {
 			return Variable{}, err
 		}
-		return Variable{Type: VarTypeSetOfInt, IntDomain: &is}, nil
+		return Variable{Type: VarTypeSetOfInt, IntDomain: s.Ranges}, nil
 	default:
 		return Variable{}, fmt.Errorf("invalid variable")
-	}
-}
-
-func toFloatDomain(r rangeFloat) Variable {
-	return Variable{
-		Type:        VarTypeFloatRange,
-		FloatDomain: &SetFloatLit{Values: [][]float64{{r.Min, r.Max}}},
-	}
-}
-
-func toIntDomain(r rangeInt) Variable {
-	return Variable{
-		Type:      VarTypeIntRange,
-		IntDomain: &SetIntLit{Values: [][]int{{r.Min, r.Max}}},
 	}
 }

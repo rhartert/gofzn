@@ -47,9 +47,17 @@ type VarDeclaration struct {
 
 // Variable represents a variable in FlatZinc.
 type Variable struct {
-	Type        VarType      // Type of the variable.
-	IntDomain   *SetIntLit   // Integer domain of the variable, if applicable.
-	FloatDomain *SetFloatLit // Float domain of the variable, if applicable.
+	Type VarType // Type of the variable.
+
+	// IntDomain holds the integer domain as inclusive ranges, if bounded.
+	// It is nil when the variable is unbounded (e.g. "var int" or "var set of int")
+	// and non-nil empty for an explicit empty domain ("{}").
+	IntDomain []IntRange
+
+	// FloatDomain holds the float domain as inclusive ranges, if bounded.
+	// It is nil when the variable is unbounded (e.g. "var float") and
+	// non-nil empty for an explicit empty domain ("{}").
+	FloatDomain []FloatRange
 }
 
 // VarType represents the type of a variable in FlatZinc.
@@ -131,19 +139,30 @@ type Literal struct {
 	SetFloat *SetFloatLit // Optional set of floats.
 }
 
-// SetIntLit is a set of int in FlatZinc.
+// SetIntLit represents a FlatZinc set of integers as inclusive ranges.
 type SetIntLit struct {
-	// Values is a set represented as a list of continuous ranges of integers.
-	// For example, set {1, 2, 3, 5} is represented as [[1, 3], [5, 5]].
-	Values [][]int
+	// Ranges holds the elements as inclusive integer ranges. Discrete sets
+	// such as {1, 2, 3, 5} are sorted and collapsed into disjoint ranges
+	// [{1, 3}, {5, 5}]; an empty set "{}" is a non-nil empty slice.
+	Ranges []IntRange
 }
 
-// SetFloatLit is a set of float in FlatZinc.
+// SetFloatLit represents a FlatZinc set of floats as inclusive ranges.
 type SetFloatLit struct {
-	// Values is a set represented as a list of continuous ranges of floats.
-	// For example float set [[1.0, 2.0], [3.0, 3.0]] contains all the floats
-	// between 1.0 and 2.0 (inclusive) and 3.0.
-	Values [][]float64
+	// Ranges holds the elements as inclusive float ranges. Discrete sets
+	// such as {1.0, 2.0} are sorted and deduplicated into point ranges
+	// [{1.0, 1.0}, {2.0, 2.0}]; an empty set "{}" is a non-nil empty slice.
+	Ranges []FloatRange
+}
+
+// IntRange represents an inclusive range of integers [Min, Max].
+type IntRange struct {
+	Min, Max int
+}
+
+// FloatRange represents an inclusive range of floats [Min, Max].
+type FloatRange struct {
+	Min, Max float64
 }
 
 // Array represents an array with an optional index set.

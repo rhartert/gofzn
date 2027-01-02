@@ -76,7 +76,7 @@ solve
 						Identifier: "x",
 						Variable: Variable{
 							Type:      VarTypeIntRange,
-							IntDomain: &SetIntLit{Values: [][]int{{1, 5}}},
+							IntDomain: []IntRange{{Min: 1, Max: 5}},
 						},
 						Annotations: []Annotation{
 							{
