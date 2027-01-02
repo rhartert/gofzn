@@ -135,7 +135,11 @@ func parseIntValue(s string) (int, error) {
 		return 0, fmt.Errorf("invalid integer literal %q", s)
 	}
 
-	i, err := strconv.ParseInt(neg+rest, base, 0)
+	num := s
+	if base != 10 {
+		num = neg + rest
+	}
+	i, err := strconv.ParseInt(num, base, 0)
 	if err != nil {
 		return 0, err
 	}

@@ -3,6 +3,7 @@ package fzn
 import (
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 	"testing"
 
@@ -126,6 +127,18 @@ solve
 			desc:  "only whitespace and comments",
 			input: "   \n% comment 1\n\t% comment 2 ; not a statement\n  ",
 			want:  &Model{},
+		},
+		{
+			desc:  "vertical tab and form feed whitespace",
+			input: "\f\vvar int: x;\f\v\n\v\f",
+			want: &Model{
+				VarDeclarations: []VarDeclaration{
+					{
+						Identifier: "x",
+						Variable:   Variable{Type: VarTypeIntRange},
+					},
+				},
+			},
 		},
 		{
 			desc:  "CRLF line endings with mid-statement comments",
@@ -311,6 +324,21 @@ func TestParse_lineNumbersOnErrors(t *testing.T) {
 			input:      "var int:\n  x;\n!@--->",
 			wantPrefix: "tokenizer error at line 3:",
 		},
+		{
+			desc:       "parser error after leading form feed and comment",
+			input:      "\f\n% comment\nbad_stmt;",
+			wantPrefix: "parser error at line 3:",
+		},
+		{
+			desc:       "parser error after leading vertical tab and comment",
+			input:      "\v\n% comment\nbad_stmt;",
+			wantPrefix: "parser error at line 3:",
+		},
+		{
+			desc:       "parser error after form feed and vertical tab between statements",
+			input:      "var int: x;\n\f\v\n% comment\nbad_stmt;",
+			wantPrefix: "parser error at line 4:",
+		},
 	}
 
 	for _, tc := range testCases {
@@ -361,5 +389,81 @@ func TestParser_skipComments(t *testing.T) {
 	}
 	if got := p.next().Type; got != tok.EOF {
 		t.Errorf("next() at end: want EOF, got %s", got)
+	}
+}
+
+func TestStatementReader_next(t *testing.T) {
+	type statement struct {
+		Stmt string
+		Line int
+	}
+
+	testCases := []struct {
+		desc  string
+		input string
+		want  []statement
+	}{
+		{
+			desc:  "only whitespace and comments",
+			input: " \t\r\n\v\f% comment ; ignored\n\f\v",
+			want:  nil,
+		},
+		{
+			desc:  "leading and trailing vertical tab and form feed",
+			input: "\f\vvar int: x;\f\v",
+			want:  []statement{{Stmt: "var int: x;", Line: 1}},
+		},
+		{
+			desc:  "whitespace and comments between statements",
+			input: "\f\n% header ; ignored\nvar int: x;\n\v\f\nsolve satisfy;\v\f",
+			want: []statement{
+				{Stmt: "var int: x;", Line: 3},
+				{Stmt: "solve satisfy;", Line: 5},
+			},
+		},
+		{
+			desc:  "semicolon and percent inside quoted string",
+			input: "var int: x :: path(\"a;b%c\\\"d\\\\\");\nsolve satisfy;",
+			want: []statement{
+				{Stmt: "var int: x :: path(\"a;b%c\\\"d\\\\\");", Line: 1},
+				{Stmt: "solve satisfy;", Line: 2},
+			},
+		},
+		{
+			desc:  "mid-statement comment and CRLF",
+			input: "var int: % ; ignored\r\n  x = 1;\r\nsolve satisfy;",
+			want: []statement{
+				{Stmt: "var int: % ; ignored\r\n  x = 1;", Line: 1},
+				{Stmt: "solve satisfy;", Line: 3},
+			},
+		},
+		{
+			desc:  "trailing unterminated statement",
+			input: "var int: x;\nvar int: y",
+			want: []statement{
+				{Stmt: "var int: x;", Line: 1},
+				{Stmt: "var int: y", Line: 2},
+			},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.desc, func(t *testing.T) {
+			sr := newStatementReader(strings.NewReader(tc.input))
+			var got []statement
+			for {
+				stmt, line, err := sr.next()
+				if errors.Is(err, io.EOF) {
+					break
+				}
+				if err != nil {
+					t.Fatalf("sr.next(): unexpected error: %v", err)
+				}
+				got = append(got, statement{Stmt: stmt, Line: line})
+			}
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("statementReader.next(): mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }

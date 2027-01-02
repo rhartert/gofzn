@@ -83,8 +83,7 @@ func Parse(reader io.Reader, handler Handler) error {
 			return fmt.Errorf("tokenizer error at line %d: %w", line, err)
 		}
 		if err := parseInstruction(tokens, handler); err != nil {
-			var hErr *handlerError
-			if errors.As(err, &hErr) {
+			if hErr, ok := errors.AsType[*handlerError](err); ok {
 				return fmt.Errorf("handler error at line %d: %w", line, hErr.err)
 			}
 			return fmt.Errorf("parser error at line %d: %w", line, err)
@@ -142,7 +141,7 @@ func (sr *statementReader) next() (string, int, error) {
 				continue
 			}
 			switch b {
-			case ' ', '\t', '\r':
+			case ' ', '\t', '\r', '\v', '\f':
 				continue
 			case '\n':
 				sr.line++
