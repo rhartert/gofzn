@@ -184,7 +184,7 @@ func TestCorpus_allConstructs(t *testing.T) {
 					{
 						Identifier: "open_var",
 						Array:      &Array{},
-						VarType:    VarTypeIntRange,
+						VarType:    VarTypeInt,
 					},
 					{Identifier: "vs", VarType: VarTypeSetOfInt},
 					{Identifier: "ps", ParType: ParTypeSetOfInt},
@@ -273,17 +273,17 @@ func TestCorpus_allConstructs(t *testing.T) {
 			},
 			{
 				Identifier: "vi",
-				Variable:   Variable{Type: VarTypeIntRange},
+				Variable:   Variable{Type: VarTypeInt},
 			},
 			{
 				Identifier: "vi_alias",
-				Variable:   Variable{Type: VarTypeIntRange},
+				Variable:   Variable{Type: VarTypeInt},
 				Exprs:      []BasicExpr{{Identifier: "vi"}},
 			},
 			{
 				Identifier: "vr",
 				Variable: Variable{
-					Type:      VarTypeIntRange,
+					Type:      VarTypeInt,
 					IntDomain: []IntRange{{Min: 1, Max: 5}},
 				},
 				Annotations: []Annotation{{Identifier: "output_var"}},
@@ -291,18 +291,18 @@ func TestCorpus_allConstructs(t *testing.T) {
 			{
 				Identifier: "vd",
 				Variable: Variable{
-					Type:      VarTypeIntSet,
+					Type:      VarTypeInt,
 					IntDomain: []IntRange{{Min: 1, Max: 1}, {Min: 3, Max: 3}, {Min: 5, Max: 5}},
 				},
 			},
 			{
 				Identifier: "vf",
-				Variable:   Variable{Type: VarTypeFloatRange},
+				Variable:   Variable{Type: VarTypeFloat},
 			},
 			{
 				Identifier: "vfr",
 				Variable: Variable{
-					Type:        VarTypeFloatRange,
+					Type:        VarTypeFloat,
 					FloatDomain: []FloatRange{{Min: 0.1, Max: 0.5}},
 				},
 			},
@@ -334,14 +334,14 @@ func TestCorpus_allConstructs(t *testing.T) {
 			{
 				Identifier: "_objective",
 				Variable: Variable{
-					Type:      VarTypeIntRange,
+					Type:      VarTypeInt,
 					IntDomain: []IntRange{{Min: 0, Max: 100}},
 				},
 				Annotations: []Annotation{{Identifier: "is_defined_var"}},
 			},
 			{
 				Identifier: "vx",
-				Variable:   Variable{Type: VarTypeIntRange},
+				Variable:   Variable{Type: VarTypeInt},
 				Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
 				Annotations: []Annotation{
 					{
@@ -460,8 +460,8 @@ func TestCorpus_largeSingleLineModel(t *testing.T) {
 				Identifier: "big_sum",
 				Parameters: []PredParam{
 					{Identifier: "cs", Array: &Array{}, ParType: ParTypeInt},
-					{Identifier: "xs", Array: &Array{}, VarType: VarTypeIntRange},
-					{Identifier: "s", VarType: VarTypeIntRange},
+					{Identifier: "xs", Array: &Array{}, VarType: VarTypeInt},
+					{Identifier: "s", VarType: VarTypeInt},
 				},
 			},
 		},
@@ -477,7 +477,7 @@ func TestCorpus_largeSingleLineModel(t *testing.T) {
 			{
 				Identifier: "total",
 				Variable: Variable{
-					Type:      VarTypeIntRange,
+					Type:      VarTypeInt,
 					IntDomain: []IntRange{{Min: 0, Max: 1000000}},
 				},
 				Annotations: []Annotation{{Identifier: "output_var"}},

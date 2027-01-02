@@ -58,8 +58,8 @@ solve
 					{
 						Identifier: "my_pred",
 						Parameters: []PredParam{
-							{Identifier: "x", VarType: VarTypeIntRange},
-							{Identifier: "ys", Array: &Array{}, VarType: VarTypeIntRange},
+							{Identifier: "x", VarType: VarTypeInt},
+							{Identifier: "ys", Array: &Array{}, VarType: VarTypeInt},
 						},
 					},
 				},
@@ -75,7 +75,7 @@ solve
 					{
 						Identifier: "x",
 						Variable: Variable{
-							Type:      VarTypeIntRange,
+							Type:      VarTypeInt,
 							IntDomain: []IntRange{{Min: 1, Max: 5}},
 						},
 						Annotations: []Annotation{
@@ -135,7 +135,7 @@ solve
 				VarDeclarations: []VarDeclaration{
 					{
 						Identifier: "x",
-						Variable:   Variable{Type: VarTypeIntRange},
+						Variable:   Variable{Type: VarTypeInt},
 					},
 				},
 			},
@@ -147,7 +147,7 @@ solve
 				VarDeclarations: []VarDeclaration{
 					{
 						Identifier: "x",
-						Variable:   Variable{Type: VarTypeIntRange},
+						Variable:   Variable{Type: VarTypeInt},
 						Exprs:      []BasicExpr{{Literal: Literal{Int: new(1)}}},
 					},
 				},

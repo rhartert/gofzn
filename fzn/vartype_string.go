@@ -9,20 +9,20 @@ func _() {
 	// Re-run the stringer command to generate them again.
 	var x [1]struct{}
 	_ = x[VarTypeUnknown-0]
-	_ = x[VarTypeIntRange-1]
-	_ = x[VarTypeIntSet-2]
-	_ = x[VarTypeFloatRange-3]
-	_ = x[VarTypeBool-4]
-	_ = x[VarTypeSetOfInt-5]
+	_ = x[VarTypeInt-1]
+	_ = x[VarTypeBool-2]
+	_ = x[VarTypeFloat-3]
+	_ = x[VarTypeSetOfInt-4]
 }
 
-const _VarType_name = "VarTypeUnknownVarTypeIntRangeVarTypeIntSetVarTypeFloatRangeVarTypeBoolVarTypeSetOfInt"
+const _VarType_name = "VarTypeUnknownVarTypeIntVarTypeBoolVarTypeFloatVarTypeSetOfInt"
 
-var _VarType_index = [...]uint8{0, 14, 29, 42, 59, 70, 85}
+var _VarType_index = [...]uint8{0, 14, 24, 35, 47, 62}
 
 func (i VarType) String() string {
-	if i < 0 || i >= VarType(len(_VarType_index)-1) {
+	idx := int(i) - 0
+	if i < 0 || idx >= len(_VarType_index)-1 {
 		return "VarType(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
-	return _VarType_name[_VarType_index[i]:_VarType_index[i+1]]
+	return _VarType_name[_VarType_index[idx]:_VarType_index[idx+1]]
 }

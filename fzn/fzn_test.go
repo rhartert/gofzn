@@ -158,7 +158,7 @@ func TestParse_predicate(t *testing.T) {
 						{Identifier: "A", ParType: ParTypeBool},
 						{Identifier: "B", ParType: ParTypeInt},
 						{Identifier: "C", ParType: ParTypeFloat},
-						{Identifier: "X", VarType: VarTypeIntRange},
+						{Identifier: "X", VarType: VarTypeInt},
 					},
 				},
 			},
@@ -171,7 +171,7 @@ func TestParse_predicate(t *testing.T) {
 					Parameters: []PredParam{{
 						Identifier: "X",
 						Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 10}},
-						VarType:    VarTypeFloatRange,
+						VarType:    VarTypeFloat,
 					}},
 				},
 			},
@@ -184,7 +184,7 @@ func TestParse_predicate(t *testing.T) {
 					Parameters: []PredParam{{
 						Identifier: "S",
 						Array:      &Array{},
-						VarType:    VarTypeIntRange,
+						VarType:    VarTypeInt,
 					}},
 				},
 			},
@@ -226,6 +226,25 @@ func TestParse_predicate(t *testing.T) {
 						{Identifier: "D", ParType: ParTypeSetOfInt},
 						{Identifier: "E", ParType: ParTypeSetOfInt},
 						{Identifier: "F", ParType: ParTypeSetOfInt},
+					},
+				},
+			},
+		},
+		{
+			input: "predicate foo(var bool: A, var int: B, var 1..10: C, var {1, 2}: D, var float: E, var 0.0..1.0: F, var set of int: G, var set of 1..10: H, var set of {1, 2}: I);",
+			want: instruction{
+				Predicate: &Predicate{
+					Identifier: "foo",
+					Parameters: []PredParam{
+						{Identifier: "A", VarType: VarTypeBool},
+						{Identifier: "B", VarType: VarTypeInt},
+						{Identifier: "C", VarType: VarTypeInt},
+						{Identifier: "D", VarType: VarTypeInt},
+						{Identifier: "E", VarType: VarTypeFloat},
+						{Identifier: "F", VarType: VarTypeFloat},
+						{Identifier: "G", VarType: VarTypeSetOfInt},
+						{Identifier: "H", VarType: VarTypeSetOfInt},
+						{Identifier: "I", VarType: VarTypeSetOfInt},
 					},
 				},
 			},
@@ -413,7 +432,7 @@ func TestParse_variables(t *testing.T) {
 				VarDeclaration: &VarDeclaration{
 					Identifier: "X",
 					Variable: Variable{
-						Type: VarTypeIntRange,
+						Type: VarTypeInt,
 					},
 				},
 			},
@@ -424,7 +443,7 @@ func TestParse_variables(t *testing.T) {
 				VarDeclaration: &VarDeclaration{
 					Identifier: "X",
 					Variable: Variable{
-						Type: VarTypeIntRange,
+						Type: VarTypeInt,
 					},
 					Annotations: []Annotation{{Identifier: "foo"}},
 				},
@@ -436,7 +455,7 @@ func TestParse_variables(t *testing.T) {
 				VarDeclaration: &VarDeclaration{
 					Identifier: "X",
 					Variable: Variable{
-						Type:      VarTypeIntRange,
+						Type:      VarTypeInt,
 						IntDomain: []IntRange{{Min: 1, Max: 5}},
 					},
 				},
@@ -448,7 +467,7 @@ func TestParse_variables(t *testing.T) {
 				VarDeclaration: &VarDeclaration{
 					Identifier: "X",
 					Variable: Variable{
-						Type:        VarTypeFloatRange,
+						Type:        VarTypeFloat,
 						FloatDomain: []FloatRange{{Min: 0.1, Max: 0.5}},
 					},
 				},
@@ -471,7 +490,7 @@ func TestParse_variables(t *testing.T) {
 				VarDeclaration: &VarDeclaration{
 					Identifier: "X",
 					Variable: Variable{
-						Type: VarTypeFloatRange,
+						Type: VarTypeFloat,
 					},
 				},
 			},
@@ -482,7 +501,7 @@ func TestParse_variables(t *testing.T) {
 				VarDeclaration: &VarDeclaration{
 					Identifier: "X",
 					Variable: Variable{
-						Type:      VarTypeIntSet,
+						Type:      VarTypeInt,
 						IntDomain: []IntRange{{Min: 1, Max: 1}, {Min: 3, Max: 3}},
 					},
 				},
@@ -494,7 +513,7 @@ func TestParse_variables(t *testing.T) {
 				VarDeclaration: &VarDeclaration{
 					Identifier: "X",
 					Variable: Variable{
-						Type:      VarTypeIntSet,
+						Type:      VarTypeInt,
 						IntDomain: []IntRange{},
 					},
 				},
@@ -561,7 +580,7 @@ func TestParse_variables(t *testing.T) {
 				VarDeclaration: &VarDeclaration{
 					Identifier: "X",
 					Variable: Variable{
-						Type: VarTypeIntRange,
+						Type: VarTypeInt,
 					},
 					Array: &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
 				},
@@ -573,7 +592,7 @@ func TestParse_variables(t *testing.T) {
 				VarDeclaration: &VarDeclaration{
 					Identifier: "X",
 					Variable: Variable{
-						Type: VarTypeIntRange,
+						Type: VarTypeInt,
 					},
 					Array: &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
 					Exprs: []BasicExpr{
@@ -589,7 +608,7 @@ func TestParse_variables(t *testing.T) {
 				VarDeclaration: &VarDeclaration{
 					Identifier: "X",
 					Variable: Variable{
-						Type: VarTypeIntRange,
+						Type: VarTypeInt,
 					},
 					Array: &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
 					Exprs: []BasicExpr{},
@@ -602,7 +621,7 @@ func TestParse_variables(t *testing.T) {
 				VarDeclaration: &VarDeclaration{
 					Identifier: "x",
 					Variable: Variable{
-						Type: VarTypeIntRange,
+						Type: VarTypeInt,
 					},
 					Exprs: []BasicExpr{{Identifier: "y"}},
 				},
@@ -614,7 +633,7 @@ func TestParse_variables(t *testing.T) {
 				VarDeclaration: &VarDeclaration{
 					Identifier: "x",
 					Variable: Variable{
-						Type:      VarTypeIntRange,
+						Type:      VarTypeInt,
 						IntDomain: []IntRange{{Min: 0, Max: 5}},
 					},
 					Annotations: []Annotation{{Identifier: "output_var"}},
@@ -640,7 +659,7 @@ func TestParse_variables(t *testing.T) {
 				VarDeclaration: &VarDeclaration{
 					Identifier: "f",
 					Variable: Variable{
-						Type: VarTypeFloatRange,
+						Type: VarTypeFloat,
 					},
 					Exprs: []BasicExpr{{Literal: Literal{Float: new(1.5)}}},
 				},
@@ -813,10 +832,9 @@ func TestVarType_String(t *testing.T) {
 		want string
 	}{
 		{VarTypeUnknown, "VarTypeUnknown"},
-		{VarTypeIntRange, "VarTypeIntRange"},
-		{VarTypeIntSet, "VarTypeIntSet"},
-		{VarTypeFloatRange, "VarTypeFloatRange"},
+		{VarTypeInt, "VarTypeInt"},
 		{VarTypeBool, "VarTypeBool"},
+		{VarTypeFloat, "VarTypeFloat"},
 		{VarTypeSetOfInt, "VarTypeSetOfInt"},
 		{VarType(99), "VarType(99)"},
 	}

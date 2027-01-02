@@ -88,28 +88,28 @@ func parseVariable(p *parser) (Variable, error) {
 		return Variable{Type: VarTypeBool}, nil
 	case tok.IntType:
 		p.next()
-		return Variable{Type: VarTypeIntRange}, nil
+		return Variable{Type: VarTypeInt}, nil
 	case tok.FloatType:
 		p.next()
-		return Variable{Type: VarTypeFloatRange}, nil
+		return Variable{Type: VarTypeFloat}, nil
 	case tok.FloatLit:
 		r, err := parseFloatRange(p)
 		if err != nil {
 			return Variable{}, err
 		}
-		return Variable{Type: VarTypeFloatRange, FloatDomain: []FloatRange{r}}, nil
+		return Variable{Type: VarTypeFloat, FloatDomain: []FloatRange{r}}, nil
 	case tok.IntLit:
 		r, err := parseIntRange(p)
 		if err != nil {
 			return Variable{}, err
 		}
-		return Variable{Type: VarTypeIntRange, IntDomain: []IntRange{r}}, nil
+		return Variable{Type: VarTypeInt, IntDomain: []IntRange{r}}, nil
 	case tok.SetStart:
 		s, err := parseSetIntLit(p)
 		if err != nil {
 			return Variable{}, err
 		}
-		return Variable{Type: VarTypeIntSet, IntDomain: s.Ranges}, nil
+		return Variable{Type: VarTypeInt, IntDomain: s.Ranges}, nil
 	case tok.Set:
 		if p.lookAhead(1).Type == tok.Of && p.lookAhead(2).Type == tok.IntType {
 			p.next() // set
