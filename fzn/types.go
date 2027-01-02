@@ -111,11 +111,19 @@ type SolveGoal struct {
 	Annotations []Annotation // List of solve goal annotations.
 }
 
-// Annotation represents an annotation which is an identifier or a function call
-// with a list of lists of parameters.
+// Annotation represents an annotation identifier or call with arguments.
+// Args is nil for bare marker annotations (e.g. ":: output_var") and non-nil
+// (possibly empty) for call annotations (e.g. ":: foo()" or ":: defines_var(x)").
 type Annotation struct {
-	Identifier string       // Name of the annotation.
-	Parameters [][]AnnParam // List of lists of parameters for the annotation.
+	Identifier string    // Name of the annotation.
+	Args       []AnnExpr // Arguments for call annotations, nil for bare identifiers.
+}
+
+// AnnExpr represents a single annotation argument, which is either a scalar
+// parameter (Param != nil) or an array of parameters (Params != nil).
+type AnnExpr struct {
+	Param  *AnnParam  // Single annotation parameter (nil for array arguments).
+	Params []AnnParam // Array of annotation parameters (nil for scalar arguments).
 }
 
 // AnnParam represents an Annotation parameter. It can either be a Literal, a

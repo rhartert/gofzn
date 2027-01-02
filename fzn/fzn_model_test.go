@@ -113,8 +113,8 @@ var testCakesModel = Model{
 			},
 			Annotations: []Annotation{
 				{Identifier: "ctx_pos"},
-				{Identifier: "defines_var", Parameters: [][]AnnParam{
-					{{VarID: new("X_INTRODUCED_0_")}},
+				{Identifier: "defines_var", Args: []AnnExpr{
+					{Param: &AnnParam{VarID: new("X_INTRODUCED_0_")}},
 				}},
 			},
 		},

@@ -346,11 +346,11 @@ func TestCorpus_allConstructs(t *testing.T) {
 				Annotations: []Annotation{
 					{
 						Identifier: "output_array",
-						Parameters: [][]AnnParam{
-							{
+						Args: []AnnExpr{
+							{Params: []AnnParam{
 								{Literal: &Literal{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 3}}}}},
 								{Literal: &Literal{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 4}}}}},
-							},
+							}},
 						},
 					},
 				},
@@ -372,14 +372,14 @@ func TestCorpus_allConstructs(t *testing.T) {
 				Annotations: []Annotation{
 					{
 						Identifier: "defines_var",
-						Parameters: [][]AnnParam{
-							{{VarID: new("_objective")}},
+						Args: []AnnExpr{
+							{Param: &AnnParam{VarID: new("_objective")}},
 						},
 					},
 					{
 						Identifier: "mzn_path",
-						Parameters: [][]AnnParam{
-							{{StringLit: new("model.mzn|12|5")}},
+						Args: []AnnExpr{
+							{Param: &AnnParam{StringLit: new("model.mzn|12|5")}},
 						},
 					},
 				},
@@ -392,19 +392,19 @@ func TestCorpus_allConstructs(t *testing.T) {
 				Annotations: []Annotation{
 					{
 						Identifier: "seq_search",
-						Parameters: [][]AnnParam{
-							{
+						Args: []AnnExpr{
+							{Params: []AnnParam{
 								{
 									Annotation: &Annotation{
 										Identifier: "int_search",
-										Parameters: [][]AnnParam{
-											{{VarID: new("vi")}, {VarID: new("vr")}},
-											{{VarID: new("first_fail")}},
-											{{VarID: new("indomain_min")}},
+										Args: []AnnExpr{
+											{Params: []AnnParam{{VarID: new("vi")}, {VarID: new("vr")}}},
+											{Param: &AnnParam{VarID: new("first_fail")}},
+											{Param: &AnnParam{VarID: new("indomain_min")}},
 										},
 									},
 								},
-							},
+							}},
 						},
 					},
 				},

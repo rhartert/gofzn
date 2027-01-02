@@ -50,17 +50,17 @@ func parseAnnotation(p *parser) (Annotation, error) {
 		return a, nil
 	}
 	if p.nextIf(tok.TupleEnd) {
-		a.Parameters = [][]AnnParam{}
+		a.Args = []AnnExpr{}
 		return a, nil
 	}
 
-	a.Parameters = make([][]AnnParam, 0, 1)
+	a.Args = make([]AnnExpr, 0, 1)
 	for !p.nextIf(tok.TupleEnd) {
-		ae, err := parseAnnParams(p)
+		arg, err := parseAnnExpr(p)
 		if err != nil {
 			return Annotation{}, err
 		}
-		a.Parameters = append(a.Parameters, ae)
+		a.Args = append(a.Args, arg)
 
 		if !p.nextIf(tok.Comma) && p.lookAhead(0).Type != tok.TupleEnd {
 			return Annotation{}, fmt.Errorf("missing comma")
@@ -70,29 +70,45 @@ func parseAnnotation(p *parser) (Annotation, error) {
 	return a, nil
 }
 
-func parseAnnParams(p *parser) ([]AnnParam, error) {
+// parseAnnExpr parses a single annotation argument, which is either a scalar
+// parameter or a bracketed array of parameters.
+func parseAnnExpr(p *parser) (AnnExpr, error) {
 	if !p.nextIf(tok.ArrayStart) {
-		ae, err := parseAnnParam(p)
+		param, err := parseAnnParam(p)
 		if err != nil {
-			return nil, err
+			return AnnExpr{}, err
 		}
-		return []AnnParam{ae}, nil
+		return AnnExpr{Param: &param}, nil
 	}
 
-	aes := []AnnParam{}
+	params, err := parseAnnParamArray(p)
+	if err != nil {
+		return AnnExpr{}, err
+	}
+	return AnnExpr{Params: params}, nil
+}
+
+// parseAnnParamArray parses the body of a bracketed annotation parameter array
+// after the opening '[' has been consumed.
+func parseAnnParamArray(p *parser) ([]AnnParam, error) {
+	if p.nextIf(tok.ArrayEnd) {
+		return []AnnParam{}, nil
+	}
+
+	params := make([]AnnParam, 0, 4)
 	for !p.nextIf(tok.ArrayEnd) {
-		ae, err := parseAnnParam(p)
+		param, err := parseAnnParam(p)
 		if err != nil {
 			return nil, err
 		}
-		aes = append(aes, ae)
+		params = append(params, param)
 
 		if !p.nextIf(tok.Comma) && p.lookAhead(0).Type != tok.ArrayEnd {
 			return nil, fmt.Errorf("missing comma")
 		}
 	}
 
-	return aes, nil
+	return params, nil
 }
 
 func parseAnnParam(p *parser) (AnnParam, error) {
