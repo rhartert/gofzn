@@ -16,10 +16,6 @@ import (
 //                 | "solve" <annotations> "maximize" <basic-expr> ";"
 //
 
-func isSolveGoal(p *parser) bool {
-	return p.lookAhead(0).Type == tok.Solve
-}
-
 func parseSolveGoal(p *parser) (SolveGoal, error) {
 	if !p.nextIf(tok.Solve) {
 		return SolveGoal{}, fmt.Errorf("solve declaration should start with \"solve\"")

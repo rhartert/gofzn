@@ -12,11 +12,13 @@ import (
 // instruction implements the Handler interface and serves as a convenient way
 // to compare parsed instructions.
 type instruction struct {
-	Predicate        *Predicate
-	ParamDeclaration *ParamDeclaration
-	VarDeclaration   *VarDeclaration
-	Constraint       *Constraint
-	SolveGoal        *SolveGoal
+	Predicate  *Predicate
+	Param      *Param
+	ParamArray *ParamArray
+	Var        *Var
+	VarArray   *VarArray
+	Constraint *Constraint
+	SolveGoal  *SolveGoal
 }
 
 func (i *instruction) HandlePredicate(p Predicate) error {
@@ -24,13 +26,23 @@ func (i *instruction) HandlePredicate(p Predicate) error {
 	return nil
 }
 
-func (i *instruction) HandleParamDeclaration(p ParamDeclaration) error {
-	i.ParamDeclaration = &p
+func (i *instruction) HandleParam(p Param) error {
+	i.Param = &p
 	return nil
 }
 
-func (i *instruction) HandleVarDeclaration(v VarDeclaration) error {
-	i.VarDeclaration = &v
+func (i *instruction) HandleParamArray(p ParamArray) error {
+	i.ParamArray = &p
+	return nil
+}
+
+func (i *instruction) HandleVar(v Var) error {
+	i.Var = &v
+	return nil
+}
+
+func (i *instruction) HandleVarArray(v VarArray) error {
+	i.VarArray = &v
 	return nil
 }
 
@@ -170,7 +182,8 @@ func TestParse_predicate(t *testing.T) {
 					Identifier: "foo",
 					Parameters: []PredParam{{
 						Identifier: "X",
-						Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 10}},
+						IsArray:    true,
+						IndexSet:   &IndexSet{Start: 1, End: 10},
 						VarType:    VarTypeFloat,
 					}},
 				},
@@ -183,7 +196,7 @@ func TestParse_predicate(t *testing.T) {
 					Identifier: "foo",
 					Parameters: []PredParam{{
 						Identifier: "S",
-						Array:      &Array{},
+						IsArray:    true,
 						VarType:    VarTypeInt,
 					}},
 				},
@@ -208,7 +221,7 @@ func TestParse_predicate(t *testing.T) {
 					Identifier: "foo",
 					Parameters: []PredParam{{
 						Identifier: "S",
-						Array:      &Array{},
+						IsArray:    true,
 						VarType:    VarTypeSetOfInt,
 					}},
 				},
@@ -285,83 +298,83 @@ func TestParse_parameter(t *testing.T) {
 		{
 			input: "int: foo = 42;",
 			want: instruction{
-				ParamDeclaration: &ParamDeclaration{
+				Param: &Param{
 					Identifier: "foo",
 					Type:       ParTypeInt,
-					Literals:   []Literal{{Kind: LiteralInt, Int: 42}},
+					Value:      Literal{Kind: LiteralInt, Int: 42},
 				},
 			},
 		},
 		{
 			input: "int: zero = 0;",
 			want: instruction{
-				ParamDeclaration: &ParamDeclaration{
+				Param: &Param{
 					Identifier: "zero",
 					Type:       ParTypeInt,
-					Literals:   []Literal{{Kind: LiteralInt, Int: 0}},
+					Value:      Literal{Kind: LiteralInt, Int: 0},
 				},
 			},
 		},
 		{
 			input: "bool: foo = true;",
 			want: instruction{
-				ParamDeclaration: &ParamDeclaration{
+				Param: &Param{
 					Identifier: "foo",
 					Type:       ParTypeBool,
-					Literals:   []Literal{{Kind: LiteralBool, Bool: true}},
+					Value:      Literal{Kind: LiteralBool, Bool: true},
 				},
 			},
 		},
 		{
 			input: "bool: f = false;",
 			want: instruction{
-				ParamDeclaration: &ParamDeclaration{
+				Param: &Param{
 					Identifier: "f",
 					Type:       ParTypeBool,
-					Literals:   []Literal{{Kind: LiteralBool, Bool: false}},
+					Value:      Literal{Kind: LiteralBool, Bool: false},
 				},
 			},
 		},
 		{
 			input: "float: foo = 42.0;",
 			want: instruction{
-				ParamDeclaration: &ParamDeclaration{
+				Param: &Param{
 					Identifier: "foo",
 					Type:       ParTypeFloat,
-					Literals:   []Literal{{Kind: LiteralFloat, Float: 42.0}},
+					Value:      Literal{Kind: LiteralFloat, Float: 42.0},
 				},
 			},
 		},
 		{
 			input: "float: zero = 0.0;",
 			want: instruction{
-				ParamDeclaration: &ParamDeclaration{
+				Param: &Param{
 					Identifier: "zero",
 					Type:       ParTypeFloat,
-					Literals:   []Literal{{Kind: LiteralFloat, Float: 0.0}},
+					Value:      Literal{Kind: LiteralFloat, Float: 0.0},
 				},
 			},
 		},
 		{
 			input: "set of int: foo = {42, 44, 45};",
 			want: instruction{
-				ParamDeclaration: &ParamDeclaration{
+				Param: &Param{
 					Identifier: "foo",
 					Type:       ParTypeSetOfInt,
-					Literals: []Literal{{Kind: LiteralSetInt, SetInt: &SetIntLit{
+					Value: Literal{Kind: LiteralSetInt, SetInt: &SetIntLit{
 						Ranges: []IntRange{{Min: 42, Max: 42}, {Min: 44, Max: 45}},
-					}}},
+					}},
 				},
 			},
 		},
 		{
 			input: "array [1..2] of int: foo = [42, 1337];",
 			want: instruction{
-				ParamDeclaration: &ParamDeclaration{
+				ParamArray: &ParamArray{
 					Identifier: "foo",
 					Type:       ParTypeInt,
-					Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
-					Literals: []Literal{
+					IndexSet:   IndexSet{Start: 1, End: 2},
+					Values: []Literal{
 						{Kind: LiteralInt, Int: 42},
 						{Kind: LiteralInt, Int: 1337},
 					},
@@ -371,11 +384,11 @@ func TestParse_parameter(t *testing.T) {
 		{
 			input: "array [1..0] of int: a = [];",
 			want: instruction{
-				ParamDeclaration: &ParamDeclaration{
+				ParamArray: &ParamArray{
 					Identifier: "a",
 					Type:       ParTypeInt,
-					Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 0}},
-					Literals:   []Literal{},
+					IndexSet:   IndexSet{Start: 1, End: 0},
+					Values:     []Literal{},
 				},
 			},
 		},
@@ -459,7 +472,7 @@ func TestParse_variables(t *testing.T) {
 		{
 			input: "var int: X;",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "X",
 					Variable: Variable{
 						Type: VarTypeInt,
@@ -470,7 +483,7 @@ func TestParse_variables(t *testing.T) {
 		{
 			input: "var int : X ::foo;",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "X",
 					Variable: Variable{
 						Type: VarTypeInt,
@@ -482,7 +495,7 @@ func TestParse_variables(t *testing.T) {
 		{
 			input: "var 1..5: X;",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "X",
 					Variable: Variable{
 						Type:      VarTypeInt,
@@ -494,7 +507,7 @@ func TestParse_variables(t *testing.T) {
 		{
 			input: "var 0.1..0.5: X;",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "X",
 					Variable: Variable{
 						Type:        VarTypeFloat,
@@ -506,7 +519,7 @@ func TestParse_variables(t *testing.T) {
 		{
 			input: "var bool: X;",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "X",
 					Variable: Variable{
 						Type: VarTypeBool,
@@ -517,7 +530,7 @@ func TestParse_variables(t *testing.T) {
 		{
 			input: "var float: X;",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "X",
 					Variable: Variable{
 						Type: VarTypeFloat,
@@ -528,7 +541,7 @@ func TestParse_variables(t *testing.T) {
 		{
 			input: "var {1, 3}: X;",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "X",
 					Variable: Variable{
 						Type:      VarTypeInt,
@@ -540,7 +553,7 @@ func TestParse_variables(t *testing.T) {
 		{
 			input: "var {}: X;",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "X",
 					Variable: Variable{
 						Type:      VarTypeInt,
@@ -552,7 +565,7 @@ func TestParse_variables(t *testing.T) {
 		{
 			input: "var set of int: X;",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "X",
 					Variable: Variable{
 						Type: VarTypeSetOfInt,
@@ -563,7 +576,7 @@ func TestParse_variables(t *testing.T) {
 		{
 			input: "var set of 1..3: X;",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "X",
 					Variable: Variable{
 						Type:      VarTypeSetOfInt,
@@ -575,7 +588,7 @@ func TestParse_variables(t *testing.T) {
 		{
 			input: "var set of {1, 3} : X;",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "X",
 					Variable: Variable{
 						Type:      VarTypeSetOfInt,
@@ -587,7 +600,7 @@ func TestParse_variables(t *testing.T) {
 		{
 			input: "var set of {}: X;",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "X",
 					Variable: Variable{
 						Type:      VarTypeSetOfInt,
@@ -607,25 +620,25 @@ func TestParse_variables(t *testing.T) {
 		{
 			input: "array [1..2] of var int: X;",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				VarArray: &VarArray{
 					Identifier: "X",
 					Variable: Variable{
 						Type: VarTypeInt,
 					},
-					Array: &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
+					IndexSet: IndexSet{Start: 1, End: 2},
 				},
 			},
 		},
 		{
 			input: "array [1..2] of var int: X = [foo, bar];",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				VarArray: &VarArray{
 					Identifier: "X",
 					Variable: Variable{
 						Type: VarTypeInt,
 					},
-					Array: &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
-					Exprs: []BasicExpr{
+					IndexSet: IndexSet{Start: 1, End: 2},
+					Elements: []BasicExpr{
 						{Identifier: "foo"},
 						{Identifier: "bar"},
 					},
@@ -635,63 +648,63 @@ func TestParse_variables(t *testing.T) {
 		{
 			input: "array [1..2] of var int: X = [];",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				VarArray: &VarArray{
 					Identifier: "X",
 					Variable: Variable{
 						Type: VarTypeInt,
 					},
-					Array: &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
-					Exprs: []BasicExpr{},
+					IndexSet: IndexSet{Start: 1, End: 2},
+					Elements: []BasicExpr{},
 				},
 			},
 		},
 		{
 			input: "var int: x = y;",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "x",
 					Variable: Variable{
 						Type: VarTypeInt,
 					},
-					Exprs: []BasicExpr{{Identifier: "y"}},
+					Value: &BasicExpr{Identifier: "y"},
 				},
 			},
 		},
 		{
 			input: "var 0..5: x :: output_var = 3;",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "x",
 					Variable: Variable{
 						Type:      VarTypeInt,
 						IntDomain: []IntRange{{Min: 0, Max: 5}},
 					},
 					Annotations: []Annotation{{Identifier: "output_var"}},
-					Exprs:       []BasicExpr{{Literal: Literal{Kind: LiteralInt, Int: 3}}},
+					Value:       &BasicExpr{Literal: Literal{Kind: LiteralInt, Int: 3}},
 				},
 			},
 		},
 		{
 			input: "var bool: b = true;",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "b",
 					Variable: Variable{
 						Type: VarTypeBool,
 					},
-					Exprs: []BasicExpr{{Literal: Literal{Kind: LiteralBool, Bool: true}}},
+					Value: &BasicExpr{Literal: Literal{Kind: LiteralBool, Bool: true}},
 				},
 			},
 		},
 		{
 			input: "var float: f = 1.5;",
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "f",
 					Variable: Variable{
 						Type: VarTypeFloat,
 					},
-					Exprs: []BasicExpr{{Literal: Literal{Kind: LiteralFloat, Float: 1.5}}},
+					Value: &BasicExpr{Literal: Literal{Kind: LiteralFloat, Float: 1.5}},
 				},
 			},
 		},

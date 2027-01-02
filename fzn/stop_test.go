@@ -23,16 +23,28 @@ func TestParse_errStop(t *testing.T) {
 			wantCalls: []string{"predicate:p"},
 		},
 		{
-			desc:      "HandleParamDeclaration",
+			desc:      "HandleParam",
 			input:     "predicate p(var int: x);\nint: a = 1;\ninvalid syntax here;\n",
 			stopOn:    "param",
 			wantCalls: []string{"predicate:p", "param:a"},
 		},
 		{
-			desc:      "HandleVarDeclaration",
+			desc:      "HandleParamArray",
+			input:     "int: a = 1;\narray [1..2] of int: as = [1, 2];\ninvalid syntax here;\n",
+			stopOn:    "param_array",
+			wantCalls: []string{"param:a", "param_array:as"},
+		},
+		{
+			desc:      "HandleVar",
 			input:     "int: a = 1;\nvar 1..3: x;\ninvalid syntax here;\n",
 			stopOn:    "var",
 			wantCalls: []string{"param:a", "var:x"},
+		},
+		{
+			desc:      "HandleVarArray",
+			input:     "var 1..3: x;\narray [1..1] of var int: xs = [x];\ninvalid syntax here;\n",
+			stopOn:    "var_array",
+			wantCalls: []string{"var:x", "var_array:xs"},
 		},
 		{
 			desc:      "HandleConstraint",
@@ -89,12 +101,20 @@ func (h *stopHandler) HandlePredicate(p fzn.Predicate) error {
 	return h.record("predicate", p.Identifier)
 }
 
-func (h *stopHandler) HandleParamDeclaration(p fzn.ParamDeclaration) error {
+func (h *stopHandler) HandleParam(p fzn.Param) error {
 	return h.record("param", p.Identifier)
 }
 
-func (h *stopHandler) HandleVarDeclaration(v fzn.VarDeclaration) error {
+func (h *stopHandler) HandleParamArray(p fzn.ParamArray) error {
+	return h.record("param_array", p.Identifier)
+}
+
+func (h *stopHandler) HandleVar(v fzn.Var) error {
 	return h.record("var", v.Identifier)
+}
+
+func (h *stopHandler) HandleVarArray(v fzn.VarArray) error {
+	return h.record("var_array", v.Identifier)
 }
 
 func (h *stopHandler) HandleConstraint(c fzn.Constraint) error {

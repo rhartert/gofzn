@@ -483,20 +483,20 @@ func TestParse_sets(t *testing.T) {
 		{
 			input: "set of int: s = {};",
 			want: instruction{
-				ParamDeclaration: &ParamDeclaration{
+				Param: &Param{
 					Identifier: "s",
 					Type:       ParTypeSetOfInt,
-					Literals:   []Literal{{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{}}}},
+					Value:      Literal{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{}}},
 				},
 			},
 		},
 		{
 			input: "set of int: s = {3, 1, 2, 2};",
 			want: instruction{
-				ParamDeclaration: &ParamDeclaration{
+				Param: &Param{
 					Identifier: "s",
 					Type:       ParTypeSetOfInt,
-					Literals:   []Literal{{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 3}}}}},
+					Value:      Literal{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 3}}}},
 				},
 			},
 		},

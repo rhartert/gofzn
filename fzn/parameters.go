@@ -19,70 +19,84 @@ import (
 //                     | "array" "[" <index-set> "]" "of" <basic-par-type>
 //
 
-func isParamDeclaration(p *parser) bool {
-	switch p.lookAhead(0).Type {
-	case tok.IntType:
-		return true
-	case tok.BoolType:
-		return true
-	case tok.FloatType:
-		return true
-	case tok.Set:
-		return true
-	case tok.Array:
-		return !isArrayOfVar(p)
-	default:
-		return false
-	}
-}
-
-func parseParamDeclaration(p *parser) (ParamDeclaration, error) {
-	var param ParamDeclaration
-	var err error
-
-	if p.lookAhead(0).Type == tok.Array {
-		param.Array, err = parseArrayOf(p, true)
-		if err != nil {
-			return ParamDeclaration{}, fmt.Errorf("error parsing parameter array: %w", err)
-		}
-	}
-
-	param.Type, err = parseParType(p)
+// parseParam parses a scalar parameter declaration:
+//
+//	<basic-par-type> ":" <var-par-identifier> "=" <literal> ";"
+func parseParam(p *parser) (Param, error) {
+	pt, id, err := parseParamHeader(p)
 	if err != nil {
-		return ParamDeclaration{}, fmt.Errorf("error parsing parameter type: %w", err)
+		return Param{}, err
 	}
 
-	if !p.nextIf(tok.Colon) {
-		return ParamDeclaration{}, fmt.Errorf("missing colon")
-	}
-
-	param.Identifier, err = parseIdentifier(p)
+	val, err := parseLiteral(p)
 	if err != nil {
-		return ParamDeclaration{}, fmt.Errorf("error parsing parameter identifier: %w", err)
-	}
-
-	if !p.nextIf(tok.Assign) {
-		return ParamDeclaration{}, fmt.Errorf("missing assign")
-	}
-
-	if param.Array != nil {
-		param.Literals, err = parseParamArrayLit(p)
-		if err != nil {
-			return ParamDeclaration{}, fmt.Errorf("error parsing parameter expressions: %w", err)
-		}
-	} else {
-		lit, err := parseLiteral(p)
-		if err != nil {
-			return ParamDeclaration{}, fmt.Errorf("error parsing parameter expression: %w", err)
-		}
-		param.Literals = []Literal{lit}
+		return Param{}, fmt.Errorf("error parsing parameter expression: %w", err)
 	}
 
 	if !p.nextIf(tok.EOI) {
-		return ParamDeclaration{}, fmt.Errorf("missing end of parameter declaration ';'")
+		return Param{}, fmt.Errorf("missing end of parameter declaration ';'")
 	}
 
-	return param, nil
+	return Param{
+		Identifier: id,
+		Type:       pt,
+		Value:      val,
+	}, nil
+}
+
+// parseParamArray parses an array parameter declaration:
+//
+//	"array" "[" <index-set> "]" "of" <basic-par-type> ":" <var-par-identifier> "=" <array-lit> ";"
+func parseParamArray(p *parser) (ParamArray, error) {
+	idx, err := parseArrayOf(p)
+	if err != nil {
+		return ParamArray{}, fmt.Errorf("error parsing parameter array: %w", err)
+	}
+
+	pt, id, err := parseParamHeader(p)
+	if err != nil {
+		return ParamArray{}, err
+	}
+
+	vals, err := parseParamArrayLit(p)
+	if err != nil {
+		return ParamArray{}, fmt.Errorf("error parsing parameter expressions: %w", err)
+	}
+
+	if !p.nextIf(tok.EOI) {
+		return ParamArray{}, fmt.Errorf("missing end of parameter declaration ';'")
+	}
+
+	return ParamArray{
+		Identifier: id,
+		Type:       pt,
+		IndexSet:   idx,
+		Values:     vals,
+	}, nil
+}
+
+// parseParamHeader parses the common "<basic-par-type> : <identifier> =" prefix
+// shared by scalar and array parameter declarations.
+func parseParamHeader(p *parser) (ParType, string, error) {
+	pt, err := parseParType(p)
+	if err != nil {
+		return ParTypeUnknown, "", fmt.Errorf("error parsing parameter type: %w", err)
+	}
+
+	if !p.nextIf(tok.Colon) {
+		return ParTypeUnknown, "", fmt.Errorf("missing colon")
+	}
+
+	id, err := parseIdentifier(p)
+	if err != nil {
+		return ParTypeUnknown, "", fmt.Errorf("error parsing parameter identifier: %w", err)
+	}
+
+	if !p.nextIf(tok.Assign) {
+		return ParTypeUnknown, "", fmt.Errorf("missing assign")
+	}
+
+	return pt, id, nil
 }
 
 func parseParType(p *parser) (ParType, error) {

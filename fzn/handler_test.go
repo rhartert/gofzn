@@ -12,9 +12,11 @@ import (
 const fullItemsModel = `
 predicate fzn_all_different_int(array [int] of var int: x);
 int: limit = 10;
+array [1..2] of int: weights = [1, 2];
 var 1..10: x;
 var 1..10: y;
-constraint fzn_all_different_int([x, y]);
+array [1..2] of var int: xs = [x, y];
+constraint fzn_all_different_int(xs);
 constraint int_le(x, limit);
 solve maximize x;
 `

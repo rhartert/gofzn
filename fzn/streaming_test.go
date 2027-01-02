@@ -59,19 +59,19 @@ solve
 						Identifier: "my_pred",
 						Parameters: []PredParam{
 							{Identifier: "x", VarType: VarTypeInt},
-							{Identifier: "ys", Array: &Array{}, VarType: VarTypeInt},
+							{Identifier: "ys", IsArray: true, VarType: VarTypeInt},
 						},
 					},
 				},
-				ParamDeclarations: []ParamDeclaration{
+				ParamArrays: []ParamArray{
 					{
 						Identifier: "coeffs",
 						Type:       ParTypeInt,
-						Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
-						Literals:   []Literal{{Kind: LiteralInt, Int: 10}, {Kind: LiteralInt, Int: 20}},
+						IndexSet:   IndexSet{Start: 1, End: 2},
+						Values:     []Literal{{Kind: LiteralInt, Int: 10}, {Kind: LiteralInt, Int: 20}},
 					},
 				},
-				VarDeclarations: []VarDeclaration{
+				Vars: []Var{
 					{
 						Identifier: "x",
 						Variable: Variable{
@@ -87,7 +87,7 @@ solve
 							},
 							{Identifier: "output_var"},
 						},
-						Exprs: []BasicExpr{{Literal: Literal{Kind: LiteralInt, Int: 3}}},
+						Value: &BasicExpr{Literal: Literal{Kind: LiteralInt, Int: 3}},
 					},
 				},
 				Constraints: []Constraint{
@@ -134,7 +134,7 @@ solve
 			desc:  "vertical tab and form feed whitespace",
 			input: "\f\vvar int: x;\f\v\n\v\f",
 			want: &Model{
-				VarDeclarations: []VarDeclaration{
+				Vars: []Var{
 					{
 						Identifier: "x",
 						Variable:   Variable{Type: VarTypeInt},
@@ -146,11 +146,11 @@ solve
 			desc:  "CRLF line endings with mid-statement comments",
 			input: "var int: % comment\r\n x = 1;\r\nsolve satisfy;\r\n",
 			want: &Model{
-				VarDeclarations: []VarDeclaration{
+				Vars: []Var{
 					{
 						Identifier: "x",
 						Variable:   Variable{Type: VarTypeInt},
-						Exprs:      []BasicExpr{{Literal: Literal{Kind: LiteralInt, Int: 1}}},
+						Value:      &BasicExpr{Literal: Literal{Kind: LiteralInt, Int: 1}},
 					},
 				},
 				SolveGoals: []SolveGoal{{SolveMethod: SolveMethodSatisfy}},
@@ -212,12 +212,12 @@ func TestParse_longLineExceedsScannerLimit(t *testing.T) {
 	}
 
 	want := &Model{
-		ParamDeclarations: []ParamDeclaration{
+		ParamArrays: []ParamArray{
 			{
 				Identifier: "big",
 				Type:       ParTypeInt,
-				Array:      &Array{IndexSet: &IndexSet{Start: 1, End: n}},
-				Literals:   wantLits,
+				IndexSet:   IndexSet{Start: 1, End: n},
+				Values:     wantLits,
 			},
 		},
 	}
@@ -236,18 +236,22 @@ func TestParse_nilHandlerAndReader(t *testing.T) {
 }
 
 type failingHandler struct {
-	predErr   error
-	paramErr  error
-	varErr    error
-	constrErr error
-	solveErr  error
+	predErr     error
+	paramErr    error
+	paramArrErr error
+	varErr      error
+	varArrErr   error
+	constrErr   error
+	solveErr    error
 }
 
-func (h *failingHandler) HandlePredicate(Predicate) error               { return h.predErr }
-func (h *failingHandler) HandleParamDeclaration(ParamDeclaration) error { return h.paramErr }
-func (h *failingHandler) HandleVarDeclaration(VarDeclaration) error     { return h.varErr }
-func (h *failingHandler) HandleConstraint(Constraint) error             { return h.constrErr }
-func (h *failingHandler) HandleSolveGoal(SolveGoal) error               { return h.solveErr }
+func (h *failingHandler) HandlePredicate(Predicate) error   { return h.predErr }
+func (h *failingHandler) HandleParam(Param) error           { return h.paramErr }
+func (h *failingHandler) HandleParamArray(ParamArray) error { return h.paramArrErr }
+func (h *failingHandler) HandleVar(Var) error               { return h.varErr }
+func (h *failingHandler) HandleVarArray(VarArray) error     { return h.varArrErr }
+func (h *failingHandler) HandleConstraint(Constraint) error { return h.constrErr }
+func (h *failingHandler) HandleSolveGoal(SolveGoal) error   { return h.solveErr }
 
 func TestParse_handlerErrorPropagation(t *testing.T) {
 	sentinel := errors.New("boom")
@@ -265,15 +269,27 @@ func TestParse_handlerErrorPropagation(t *testing.T) {
 			wantLine: 3,
 		},
 		{
-			desc:     "HandleParamDeclaration",
+			desc:     "HandleParam",
 			input:    "int: a = 1;\nint: b = 2;",
 			handler:  &failingHandler{paramErr: sentinel},
 			wantLine: 1,
 		},
 		{
-			desc:     "HandleVarDeclaration",
+			desc:     "HandleParamArray",
+			input:    "int: a = 1;\narray [1..2] of int: bs = [1, 2];",
+			handler:  &failingHandler{paramArrErr: sentinel},
+			wantLine: 2,
+		},
+		{
+			desc:     "HandleVar",
 			input:    "\nvar int: x;",
 			handler:  &failingHandler{varErr: sentinel},
+			wantLine: 2,
+		},
+		{
+			desc:     "HandleVarArray",
+			input:    "var int: x;\narray [1..1] of var int: xs = [x];",
+			handler:  &failingHandler{varArrErr: sentinel},
 			wantLine: 2,
 		},
 		{

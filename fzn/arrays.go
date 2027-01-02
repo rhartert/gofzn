@@ -53,34 +53,66 @@ func nextTokenType(tokens []tok.Token, pos int) (tok.Type, int) {
 	return tokens[pos].Type, pos + 1
 }
 
-func parseArrayOf(p *parser, requireIndexSet bool) (*Array, error) {
-	if p.next().Type != tok.Array {
-		return nil, fmt.Errorf("should start with array")
-	}
-	if p.next().Type != tok.ArrayStart {
-		return nil, fmt.Errorf("should be '['")
+// parseArrayOf parses a declaration array prefix ("array [lo..hi] of") and
+// returns its inclusive index set by value.
+func parseArrayOf(p *parser) (IndexSet, error) {
+	if err := parseArrayPrefix(p); err != nil {
+		return IndexSet{}, err
 	}
 
-	a := Array{}
-	if requireIndexSet || !p.nextIf(tok.IntType) {
+	r, err := parseIntRange(p)
+	if err != nil {
+		return IndexSet{}, err
+	}
+
+	if err := parseArraySuffix(p); err != nil {
+		return IndexSet{}, err
+	}
+
+	return IndexSet{Start: r.Min, End: r.Max}, nil
+}
+
+// parsePredArrayOf parses a predicate parameter array prefix ("array [int] of"
+// or "array [lo..hi] of"). It returns nil when the index set is open ("int").
+func parsePredArrayOf(p *parser) (*IndexSet, error) {
+	if err := parseArrayPrefix(p); err != nil {
+		return nil, err
+	}
+
+	var idx *IndexSet
+	if !p.nextIf(tok.IntType) {
 		r, err := parseIntRange(p)
 		if err != nil {
 			return nil, err
 		}
-		a.IndexSet = &IndexSet{
-			Start: r.Min,
-			End:   r.Max,
-		}
+		idx = &IndexSet{Start: r.Min, End: r.Max}
 	}
 
+	if err := parseArraySuffix(p); err != nil {
+		return nil, err
+	}
+
+	return idx, nil
+}
+
+func parseArrayPrefix(p *parser) error {
+	if p.next().Type != tok.Array {
+		return fmt.Errorf("should start with array")
+	}
+	if p.next().Type != tok.ArrayStart {
+		return fmt.Errorf("should be '['")
+	}
+	return nil
+}
+
+func parseArraySuffix(p *parser) error {
 	if p.next().Type != tok.ArrayEnd {
-		return nil, fmt.Errorf("should be ]")
+		return fmt.Errorf("should be ]")
 	}
 	if p.next().Type != tok.Of {
-		return nil, fmt.Errorf("should be of")
+		return fmt.Errorf("should be of")
 	}
-
-	return &a, nil
+	return nil
 }
 
 func parseArrayLit(p *parser) ([]BasicExpr, error) {

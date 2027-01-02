@@ -13,10 +13,6 @@ import (
 //
 //  "constraint" <identifier> "(" [ <expr> "," ... ] ")" <annotations> ";"
 
-func isConstraint(p *parser) bool {
-	return p.lookAhead(0).Type == tok.Constraint
-}
-
 func parseConstraint(p *parser) (Constraint, error) {
 	if !p.nextIf(tok.Constraint) {
 		return Constraint{}, fmt.Errorf("constraints should start with Constraint")
