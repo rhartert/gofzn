@@ -7,26 +7,50 @@ import (
 )
 
 // isArrayOfVar reports whether the parser is positioned at an
-// "array [...] of var ..." declaration by scanning past the matching ']'
-// and 'of' keyword.
+// "array [...] of var ..." declaration by scanning linearly past the matching
+// ']' and 'of' keyword. It skips comments and does not advance p.pos.
 func isArrayOfVar(p *parser) bool {
-	if p.lookAhead(0).Type != tok.Array || p.lookAhead(1).Type != tok.ArrayStart {
+	tt, pos := nextTokenType(p.tokens, p.pos)
+	if tt != tok.Array {
 		return false
 	}
+	tt, pos = nextTokenType(p.tokens, pos)
+	if tt != tok.ArrayStart {
+		return false
+	}
+
 	depth := 1
-	for i := 2; ; i++ {
-		switch p.lookAhead(i).Type {
+	for depth > 0 {
+		tt, pos = nextTokenType(p.tokens, pos)
+		switch tt {
 		case tok.EOF:
 			return false
 		case tok.ArrayStart:
 			depth++
 		case tok.ArrayEnd:
 			depth--
-			if depth == 0 {
-				return p.lookAhead(i+1).Type == tok.Of && p.lookAhead(i+2).Type == tok.Var
-			}
 		}
 	}
+
+	tt, pos = nextTokenType(p.tokens, pos)
+	if tt != tok.Of {
+		return false
+	}
+	tt, _ = nextTokenType(p.tokens, pos)
+	return tt == tok.Var
+}
+
+// nextTokenType returns the type of the first non-comment token in tokens at
+// or after pos and the index immediately following it. If no non-comment token
+// remains, it returns tok.EOF and len(tokens).
+func nextTokenType(tokens []tok.Token, pos int) (tok.Type, int) {
+	for pos < len(tokens) && tokens[pos].Type == tok.Comment {
+		pos++
+	}
+	if pos >= len(tokens) {
+		return tok.EOF, len(tokens)
+	}
+	return tokens[pos].Type, pos + 1
 }
 
 func parseArrayOf(p *parser, requireIndexSet bool) (*Array, error) {
