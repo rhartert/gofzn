@@ -436,7 +436,7 @@ func TestParse_annotations(t *testing.T) {
 		{
 			input: `var int: x :: mzn_path("foo/bar");`,
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "x",
 					Variable:   Variable{Type: VarTypeInt},
 					Annotations: []Annotation{
@@ -453,10 +453,10 @@ func TestParse_annotations(t *testing.T) {
 		{
 			input: `array [1..12] of var int: x :: output_array([1..3, 1..4]);`,
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				VarArray: &VarArray{
 					Identifier: "x",
 					Variable:   Variable{Type: VarTypeInt},
-					Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 12}},
+					IndexSet:   IndexSet{Start: 1, End: 12},
 					Annotations: []Annotation{
 						{
 							Identifier: "output_array",
@@ -502,7 +502,7 @@ func TestParse_annotations(t *testing.T) {
 		{
 			input: `var int: x :: foo([]);`,
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "x",
 					Variable:   Variable{Type: VarTypeInt},
 					Annotations: []Annotation{
@@ -517,7 +517,7 @@ func TestParse_annotations(t *testing.T) {
 		{
 			input: `var int: x :: foo(x);`,
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "x",
 					Variable:   Variable{Type: VarTypeInt},
 					Annotations: []Annotation{
@@ -532,7 +532,7 @@ func TestParse_annotations(t *testing.T) {
 		{
 			input: `var int: x :: foo([x]);`,
 			want: instruction{
-				VarDeclaration: &VarDeclaration{
+				Var: &Var{
 					Identifier: "x",
 					Variable:   Variable{Type: VarTypeInt},
 					Annotations: []Annotation{
@@ -624,8 +624,8 @@ func TestParse_annotationScalarVsSingleElementArray(t *testing.T) {
 		t.Fatalf("ParseModel(array): unexpected error: %v", err)
 	}
 
-	gotScalar := scalarModel.VarDeclarations[0].Annotations[0]
-	gotArray := arrayModel.VarDeclarations[0].Annotations[0]
+	gotScalar := scalarModel.Vars[0].Annotations[0]
+	gotArray := arrayModel.Vars[0].Annotations[0]
 
 	wantScalar := Annotation{
 		Identifier: "foo",
@@ -659,8 +659,8 @@ func TestParse_annotationVarIDVsStringLiteral(t *testing.T) {
 		t.Fatalf("ParseModel(string): unexpected error: %v", err)
 	}
 
-	gotVarID := varIDModel.VarDeclarations[0].Annotations[0]
-	gotString := stringModel.VarDeclarations[0].Annotations[0]
+	gotVarID := varIDModel.Vars[0].Annotations[0]
+	gotString := stringModel.Vars[0].Annotations[0]
 
 	wantVarID := Annotation{
 		Identifier: "foo",

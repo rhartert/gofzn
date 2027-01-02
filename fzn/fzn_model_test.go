@@ -15,36 +15,36 @@ var testCakesFZN string
 var testCakesFZNInline string
 
 var testCakesModel = Model{
-	ParamDeclarations: []ParamDeclaration{
+	ParamArrays: []ParamArray{
 		{
 			Identifier: "X_INTRODUCED_2_",
-			Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
+			IndexSet:   IndexSet{Start: 1, End: 2},
 			Type:       ParTypeInt,
-			Literals: []Literal{
+			Values: []Literal{
 				{Kind: LiteralInt, Int: 250},
 				{Kind: LiteralInt, Int: 200},
 			},
 		},
 		{
 			Identifier: "X_INTRODUCED_6_",
-			Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
+			IndexSet:   IndexSet{Start: 1, End: 2},
 			Type:       ParTypeInt,
-			Literals: []Literal{
+			Values: []Literal{
 				{Kind: LiteralInt, Int: 75},
 				{Kind: LiteralInt, Int: 150},
 			},
 		},
 		{
 			Identifier: "X_INTRODUCED_8_",
-			Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
+			IndexSet:   IndexSet{Start: 1, End: 2},
 			Type:       ParTypeInt,
-			Literals: []Literal{
+			Values: []Literal{
 				{Kind: LiteralInt, Int: 100},
 				{Kind: LiteralInt, Int: 150},
 			},
 		},
 	},
-	VarDeclarations: []VarDeclaration{
+	Vars: []Var{
 		{
 			Identifier: "b",
 			Variable: Variable{

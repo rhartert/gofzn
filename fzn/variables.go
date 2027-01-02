@@ -6,67 +6,94 @@ import (
 	"github.com/rhartert/gofzn/fzn/tok"
 )
 
-func isVarDeclaration(p *parser) bool {
-	switch p.lookAhead(0).Type {
-	case tok.Var:
-		return true
-	case tok.Array:
-		return isArrayOfVar(p)
-	default:
-		return false
+// parseVar parses a scalar variable declaration:
+//
+//	<basic-var-type> ":" <identifier> <annotations> [ "=" <basic-expr> ] ";"
+func parseVar(p *parser) (Var, error) {
+	v, id, anns, err := parseVarHeader(p)
+	if err != nil {
+		return Var{}, err
 	}
+
+	var val *BasicExpr
+	if p.nextIf(tok.Assign) {
+		be, err := parseBasicExpr(p)
+		if err != nil {
+			return Var{}, fmt.Errorf("error parsing variable expression: %w", err)
+		}
+		val = &be
+	}
+
+	if !p.nextIf(tok.EOI) {
+		return Var{}, fmt.Errorf("missing ';'")
+	}
+
+	return Var{
+		Identifier:  id,
+		Variable:    v,
+		Annotations: anns,
+		Value:       val,
+	}, nil
 }
 
-func parseVarDeclaration(p *parser) (VarDeclaration, error) {
-	var v VarDeclaration
-	var err error
-
-	if p.lookAhead(0).Type == tok.Array {
-		v.Array, err = parseArrayOf(p, true)
-		if err != nil {
-			return VarDeclaration{}, fmt.Errorf("error parsing variable array: %w", err)
-		}
-	}
-
-	v.Variable, err = parseVariable(p)
+// parseVarArray parses an array variable declaration:
+//
+//	"array" "[" <index-set> "]" "of" <basic-var-type> ":" <identifier> <annotations> [ "=" <array-lit> ] ";"
+func parseVarArray(p *parser) (VarArray, error) {
+	idx, err := parseArrayOf(p)
 	if err != nil {
-		return VarDeclaration{}, err
+		return VarArray{}, fmt.Errorf("error parsing variable array: %w", err)
 	}
 
-	if !p.nextIf(tok.Colon) {
-		return VarDeclaration{}, fmt.Errorf("missing colon")
-	}
-
-	v.Identifier, err = parseIdentifier(p)
+	v, id, anns, err := parseVarHeader(p)
 	if err != nil {
-		return VarDeclaration{}, fmt.Errorf("error parsing variable identifier: %w", err)
+		return VarArray{}, err
 	}
 
-	v.Annotations, err = parseAnnotations(p)
-	if err != nil {
-		return VarDeclaration{}, fmt.Errorf("error parsing variable annotations: %w", err)
-	}
-
+	var elems []BasicExpr
 	if p.nextIf(tok.Assign) {
-		if v.Array != nil {
-			v.Exprs, err = parseArrayLit(p)
-			if err != nil {
-				return VarDeclaration{}, fmt.Errorf("error parsing variable expressions: %w", err)
-			}
-		} else {
-			be, err := parseBasicExpr(p)
-			if err != nil {
-				return VarDeclaration{}, fmt.Errorf("error parsing variable expression: %w", err)
-			}
-			v.Exprs = []BasicExpr{be}
+		elems, err = parseArrayLit(p)
+		if err != nil {
+			return VarArray{}, fmt.Errorf("error parsing variable expressions: %w", err)
 		}
 	}
 
 	if !p.nextIf(tok.EOI) {
-		return VarDeclaration{}, fmt.Errorf("missing ';'")
+		return VarArray{}, fmt.Errorf("missing ';'")
 	}
 
-	return v, nil
+	return VarArray{
+		Identifier:  id,
+		Variable:    v,
+		IndexSet:    idx,
+		Annotations: anns,
+		Elements:    elems,
+	}, nil
+}
+
+// parseVarHeader parses the common "<basic-var-type> : <identifier> <annotations>"
+// prefix shared by scalar and array variable declarations.
+func parseVarHeader(p *parser) (Variable, string, []Annotation, error) {
+	v, err := parseVariable(p)
+	if err != nil {
+		return Variable{}, "", nil, err
+	}
+
+	if !p.nextIf(tok.Colon) {
+		return Variable{}, "", nil, fmt.Errorf("missing colon")
+	}
+
+	id, err := parseIdentifier(p)
+	if err != nil {
+		return Variable{}, "", nil, fmt.Errorf("error parsing variable identifier: %w", err)
+	}
+
+	anns, err := parseAnnotations(p)
+	if err != nil {
+		return Variable{}, "", nil, fmt.Errorf("error parsing variable annotations: %w", err)
+	}
+
+	return v, id, anns, nil
 }
 
 // Grammar:

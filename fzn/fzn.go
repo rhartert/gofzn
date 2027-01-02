@@ -13,11 +13,13 @@ import (
 
 // Model represents a FlatZinc model.
 type Model struct {
-	Predicates        []Predicate
-	ParamDeclarations []ParamDeclaration
-	VarDeclarations   []VarDeclaration
-	Constraints       []Constraint
-	SolveGoals        []SolveGoal
+	Predicates  []Predicate
+	Params      []Param
+	ParamArrays []ParamArray
+	Vars        []Var
+	VarArrays   []VarArray
+	Constraints []Constraint
+	SolveGoals  []SolveGoal
 }
 
 // ParseModel reads a FlatZinc model from the provided reader and returns a
@@ -44,15 +46,17 @@ var ErrStop = errors.New("stop parsing")
 // any other error is propagated from [Parse].
 //
 // Ownership and lifetime: each item is passed by value, and the caller owns
-// all nested slices and pointers (such as Expressions, Annotations, Literals,
-// Exprs, and Parameters); the parser never reuses or mutates them after the
+// all nested slices and pointers (such as Expressions, Annotations, Values,
+// Elements, and Parameters); the parser never reuses or mutates them after the
 // callback returns. Parsed string fields may share backing memory with the
 // statement buffer; callers that retain short strings from very large
 // statements can detach them with [strings.Clone].
 type Handler interface {
 	HandlePredicate(p Predicate) error
-	HandleParamDeclaration(p ParamDeclaration) error
-	HandleVarDeclaration(v VarDeclaration) error
+	HandleParam(p Param) error
+	HandleParamArray(p ParamArray) error
+	HandleVar(v Var) error
+	HandleVarArray(v VarArray) error
 	HandleConstraint(c Constraint) error
 	HandleSolveGoal(s SolveGoal) error
 }
@@ -221,13 +225,23 @@ func (mb *modelBuilder) HandlePredicate(p Predicate) error {
 	return nil
 }
 
-func (mb *modelBuilder) HandleParamDeclaration(p ParamDeclaration) error {
-	mb.Model.ParamDeclarations = append(mb.Model.ParamDeclarations, p)
+func (mb *modelBuilder) HandleParam(p Param) error {
+	mb.Model.Params = append(mb.Model.Params, p)
 	return nil
 }
 
-func (mb *modelBuilder) HandleVarDeclaration(v VarDeclaration) error {
-	mb.Model.VarDeclarations = append(mb.Model.VarDeclarations, v)
+func (mb *modelBuilder) HandleParamArray(p ParamArray) error {
+	mb.Model.ParamArrays = append(mb.Model.ParamArrays, p)
+	return nil
+}
+
+func (mb *modelBuilder) HandleVar(v Var) error {
+	mb.Model.Vars = append(mb.Model.Vars, v)
+	return nil
+}
+
+func (mb *modelBuilder) HandleVarArray(v VarArray) error {
+	mb.Model.VarArrays = append(mb.Model.VarArrays, v)
 	return nil
 }
 

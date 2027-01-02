@@ -173,8 +173,11 @@ func TestParseModel_syntaxErrors(t *testing.T) {
 		{desc: "param scalar invalid literal", input: "int: a = not_a_lit;"},
 		{desc: "param array invalid literal", input: "array [1..1] of int: a = [not_a_lit];"},
 		{desc: "param array missing comma", input: "array [1..2] of int: a = [1 2];"},
+		{desc: "param array missing semicolon", input: "array [1..2] of int: a = [1, 2]"},
 
 		// Predicates error branches (predicates.go).
+		{desc: "predicate invalid array index set", input: "predicate p(array [bad..2] of int: x);"},
+		{desc: "predicate array missing closing bracket", input: "predicate p(array [int of int: x);"},
 		{desc: "predicate invalid int set param type", input: "predicate p(1..bad: x);"},
 		{desc: "predicate invalid float set param type", input: "predicate p(1.0..bad: x);"},
 		{desc: "predicate invalid set of param type", input: "predicate p(set of 1..bad: x);"},
@@ -185,6 +188,8 @@ func TestParseModel_syntaxErrors(t *testing.T) {
 
 		// Variables error branches (variables.go).
 		{desc: "var invalid annotation", input: "var int: x :: ;"},
+		{desc: "var array missing colon", input: "array [1..2] of var int x;"},
+		{desc: "var array missing semicolon", input: "array [1..2] of var int: x"},
 		{desc: "var float range bad upper bound", input: "var 0.1..bad: x;"},
 		{desc: "var float range missing dots", input: "var 0.1 0.5: x;"},
 		{desc: "var int range bad upper bound", input: "var 1..bad: x;"},
@@ -214,7 +219,7 @@ func TestInternalParsers_defensiveGuards(t *testing.T) {
 		{
 			desc:   "parseArrayOf without Array token",
 			tokens: []tok.Token{{Type: tok.IntType, Value: "int"}},
-			parse:  func(p *parser) error { _, err := parseArrayOf(p, true); return err },
+			parse:  func(p *parser) error { _, err := parseArrayOf(p); return err },
 		},
 		{
 			desc:   "parseConstraint without Constraint token",

@@ -6,20 +6,35 @@ type Predicate struct {
 	Parameters []PredParam // List of parameters for the predicate.
 }
 
-// PredParam represents a parameter in a predicate.
+// PredParam represents a parameter in a FlatZinc predicate signature.
+//
+// Exactly one of VarType or ParType is non-zero (not Unknown). When IsArray
+// is true, IndexSet holds the fixed index range (e.g. "array [1..n] of ...")
+// or is nil for an open-ended array parameter ("array [int] of ..."). When
+// IsArray is false, IndexSet is nil.
 type PredParam struct {
-	Identifier string  // Name of the parameter.
-	Array      *Array  // Optional array information.
-	VarType    VarType // Variable type of the parameter (Unknown if none).
-	ParType    ParType // Parameter type of the parameter (Unknown if none).
+	Identifier string    // Name of the parameter.
+	IsArray    bool      // True for array predicate parameters.
+	IndexSet   *IndexSet // Fixed index range when IsArray is true, nil for "[int]" or scalars.
+	VarType    VarType   // Variable type of the parameter (VarTypeUnknown for par parameters).
+	ParType    ParType   // Parameter type of the parameter (ParTypeUnknown for var parameters).
 }
 
-// ParamDeclaration represents a parameter declaration in FlatZinc.
-type ParamDeclaration struct {
-	Identifier string    // Name of the parameter.
-	Type       ParType   // Type of the parameter.
-	Array      *Array    // Optional array information.
-	Literals   []Literal // List of literals associated with the parameter.
+// Param represents a scalar parameter declaration in FlatZinc
+// (e.g. "int: n = 42;").
+type Param struct {
+	Identifier string  // Name of the parameter.
+	Type       ParType // Type of the parameter.
+	Value      Literal // Assigned literal value.
+}
+
+// ParamArray represents an array parameter declaration in FlatZinc
+// (e.g. "array [1..2] of int: a = [10, 20];").
+type ParamArray struct {
+	Identifier string    // Name of the parameter array.
+	Type       ParType   // Element type of the array.
+	IndexSet   IndexSet  // Inclusive 1D index range of the array.
+	Values     []Literal // Assigned literal elements (non-nil empty for "[]").
 }
 
 // ParType represents the type of a parameter in FlatZinc.
@@ -36,13 +51,23 @@ const (
 	ParTypeSetOfInt
 )
 
-// VarDeclaration represents a variable declaration in FlatZinc.
-type VarDeclaration struct {
+// Var represents a scalar decision variable declaration in FlatZinc
+// (e.g. "var 1..5: x :: output_var = 3;").
+type Var struct {
 	Identifier  string       // Name of the variable.
-	Variable    Variable     // Variable information.
-	Array       *Array       // Optional array information.
-	Annotations []Annotation // List of annotations associated with the variable.
-	Exprs       []BasicExpr  // List of basic expressions associated with the variable.
+	Variable    Variable     // Type and optional domain of the variable.
+	Annotations []Annotation // Annotations attached to the declaration.
+	Value       *BasicExpr   // Optional RHS assignment, nil if unassigned.
+}
+
+// VarArray represents an array decision variable declaration in FlatZinc
+// (e.g. "array [1..2] of var int: xs = [x, y];").
+type VarArray struct {
+	Identifier  string       // Name of the variable array.
+	Variable    Variable     // Element type and optional domain.
+	IndexSet    IndexSet     // Inclusive 1D index range of the array.
+	Annotations []Annotation // Annotations attached to the declaration.
+	Elements    []BasicExpr  // Optional RHS elements: nil if unassigned, non-nil empty for "[]".
 }
 
 // Variable represents the type and optional domain of a FlatZinc variable.
@@ -222,11 +247,6 @@ type IntRange struct {
 // FloatRange represents an inclusive range of floats [Min, Max].
 type FloatRange struct {
 	Min, Max float64
-}
-
-// Array represents an array with an optional index set.
-type Array struct {
-	IndexSet *IndexSet
 }
 
 // IndexSet is a range of integers from Start to End (inclusive).

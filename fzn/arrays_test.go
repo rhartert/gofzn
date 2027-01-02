@@ -8,10 +8,9 @@ import (
 
 func TestArrayDispatch(t *testing.T) {
 	testCases := []struct {
-		desc        string
-		tokens      []tok.Token
-		wantIsVar   bool
-		wantIsParam bool
+		desc      string
+		tokens    []tok.Token
+		wantIsVar bool
 	}{
 		{
 			desc: "standard array of var int",
@@ -26,8 +25,7 @@ func TestArrayDispatch(t *testing.T) {
 				{Type: tok.Var, Value: "var"},
 				{Type: tok.IntType, Value: "int"},
 			},
-			wantIsVar:   true,
-			wantIsParam: false,
+			wantIsVar: true,
 		},
 		{
 			desc: "standard array of par int",
@@ -41,8 +39,7 @@ func TestArrayDispatch(t *testing.T) {
 				{Type: tok.Of, Value: "of"},
 				{Type: tok.IntType, Value: "int"},
 			},
-			wantIsVar:   false,
-			wantIsParam: true,
+			wantIsVar: false,
 		},
 		{
 			desc: "shorter index set [int] of var int",
@@ -55,8 +52,7 @@ func TestArrayDispatch(t *testing.T) {
 				{Type: tok.Var, Value: "var"},
 				{Type: tok.IntType, Value: "int"},
 			},
-			wantIsVar:   true,
-			wantIsParam: false,
+			wantIsVar: true,
 		},
 		{
 			desc: "empty index set [] of var int",
@@ -68,8 +64,7 @@ func TestArrayDispatch(t *testing.T) {
 				{Type: tok.Var, Value: "var"},
 				{Type: tok.IntType, Value: "int"},
 			},
-			wantIsVar:   true,
-			wantIsParam: false,
+			wantIsVar: true,
 		},
 		{
 			desc: "longer malformed index set [1..2, 3..4] of var int",
@@ -88,8 +83,7 @@ func TestArrayDispatch(t *testing.T) {
 				{Type: tok.Var, Value: "var"},
 				{Type: tok.IntType, Value: "int"},
 			},
-			wantIsVar:   true,
-			wantIsParam: false,
+			wantIsVar: true,
 		},
 		{
 			desc: "nested brackets [[1..2]] of var int",
@@ -106,8 +100,7 @@ func TestArrayDispatch(t *testing.T) {
 				{Type: tok.Var, Value: "var"},
 				{Type: tok.IntType, Value: "int"},
 			},
-			wantIsVar:   true,
-			wantIsParam: false,
+			wantIsVar: true,
 		},
 		{
 			desc: "unterminated index set",
@@ -116,8 +109,7 @@ func TestArrayDispatch(t *testing.T) {
 				{Type: tok.ArrayStart, Value: "["},
 				{Type: tok.IntLit, Value: "1"},
 			},
-			wantIsVar:   false,
-			wantIsParam: true,
+			wantIsVar: false,
 		},
 		{
 			desc: "missing opening bracket",
@@ -127,8 +119,7 @@ func TestArrayDispatch(t *testing.T) {
 				{Type: tok.Var, Value: "var"},
 				{Type: tok.IntType, Value: "int"},
 			},
-			wantIsVar:   false,
-			wantIsParam: true,
+			wantIsVar: false,
 		},
 		{
 			desc: "missing of keyword before var",
@@ -142,8 +133,7 @@ func TestArrayDispatch(t *testing.T) {
 				{Type: tok.Var, Value: "var"},
 				{Type: tok.IntType, Value: "int"},
 			},
-			wantIsVar:   false,
-			wantIsParam: true,
+			wantIsVar: false,
 		},
 		{
 			desc: "comments interleaved in array of var",
@@ -164,8 +154,7 @@ func TestArrayDispatch(t *testing.T) {
 				{Type: tok.Var, Value: "var"},
 				{Type: tok.IntType, Value: "int"},
 			},
-			wantIsVar:   true,
-			wantIsParam: false,
+			wantIsVar: true,
 		},
 		{
 			desc: "comments interleaved in array of par",
@@ -183,16 +172,14 @@ func TestArrayDispatch(t *testing.T) {
 				{Type: tok.Comment, Value: "% before type"},
 				{Type: tok.IntType, Value: "int"},
 			},
-			wantIsVar:   false,
-			wantIsParam: true,
+			wantIsVar: false,
 		},
 		{
 			desc: "non-array token",
 			tokens: []tok.Token{
 				{Type: tok.Solve, Value: "solve"},
 			},
-			wantIsVar:   false,
-			wantIsParam: false,
+			wantIsVar: false,
 		},
 	}
 
@@ -201,12 +188,6 @@ func TestArrayDispatch(t *testing.T) {
 			p := &parser{tokens: tc.tokens}
 			if got := isArrayOfVar(p); got != tc.wantIsVar {
 				t.Errorf("isArrayOfVar(): want %v, got %v", tc.wantIsVar, got)
-			}
-			if got := isVarDeclaration(p); got != tc.wantIsVar {
-				t.Errorf("isVarDeclaration(): want %v, got %v", tc.wantIsVar, got)
-			}
-			if got := isParamDeclaration(p); got != tc.wantIsParam {
-				t.Errorf("isParamDeclaration(): want %v, got %v", tc.wantIsParam, got)
 			}
 		})
 	}

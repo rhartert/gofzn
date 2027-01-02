@@ -81,7 +81,7 @@ type solverHandler struct {
 	fzn.BaseHandler
 }
 
-func (h *solverHandler) HandleVarDeclaration(v fzn.VarDeclaration) error {
+func (h *solverHandler) HandleVar(v fzn.Var) error {
 	// Register variable in solver...
 	return nil
 }
@@ -108,7 +108,7 @@ if err := fzn.Parse(file, &solverHandler{}); err != nil {
 }
 ```
 
-Each item is passed by value, and nested slices (such as `Expressions`, `Annotations`, and `Literals`) are owned by the caller and never reused by the parser after a callback returns. Parsed strings may share backing memory with the raw statement buffer and can be detached with `strings.Clone` if kept long-term.
+Each item is passed by value, and nested slices (such as `Expressions`, `Annotations`, `Values`, and `Elements`) are owned by the caller and never reused by the parser after a callback returns. Parsed strings may share backing memory with the raw statement buffer and can be detached with `strings.Clone` if kept long-term.
 
 ## Contributions
 

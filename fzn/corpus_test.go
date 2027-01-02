@@ -12,12 +12,14 @@ import (
 )
 
 type modelSummary struct {
-	Predicates        int
-	ParamDeclarations int
-	VarDeclarations   int
-	Constraints       int
-	SolveGoals        int
-	SolveMethod       SolveMethod
+	Predicates  int
+	Params      int
+	ParamArrays int
+	Vars        int
+	VarArrays   int
+	Constraints int
+	SolveGoals  int
+	SolveMethod SolveMethod
 }
 
 type countingHandler struct {
@@ -29,13 +31,23 @@ func (h *countingHandler) HandlePredicate(Predicate) error {
 	return nil
 }
 
-func (h *countingHandler) HandleParamDeclaration(ParamDeclaration) error {
-	h.summary.ParamDeclarations++
+func (h *countingHandler) HandleParam(Param) error {
+	h.summary.Params++
 	return nil
 }
 
-func (h *countingHandler) HandleVarDeclaration(VarDeclaration) error {
-	h.summary.VarDeclarations++
+func (h *countingHandler) HandleParamArray(ParamArray) error {
+	h.summary.ParamArrays++
+	return nil
+}
+
+func (h *countingHandler) HandleVar(Var) error {
+	h.summary.Vars++
+	return nil
+}
+
+func (h *countingHandler) HandleVarArray(VarArray) error {
+	h.summary.VarArrays++
 	return nil
 }
 
@@ -55,50 +67,58 @@ func TestCorpus_allFiles(t *testing.T) {
 
 	wantSummaries := map[string]modelSummary{
 		"all_constructs.fzn": {
-			Predicates:        1,
-			ParamDeclarations: 12,
-			VarDeclarations:   13,
-			Constraints:       1,
-			SolveGoals:        1,
-			SolveMethod:       SolveMethodMinimize,
+			Predicates:  1,
+			Params:      8,
+			ParamArrays: 4,
+			Vars:        12,
+			VarArrays:   1,
+			Constraints: 1,
+			SolveGoals:  1,
+			SolveMethod: SolveMethodMinimize,
 		},
 		"cakes.fzn": {
-			ParamDeclarations: 3,
-			VarDeclarations:   3,
-			Constraints:       4,
-			SolveGoals:        1,
-			SolveMethod:       SolveMethodMaximize,
+			ParamArrays: 3,
+			Vars:        3,
+			Constraints: 4,
+			SolveGoals:  1,
+			SolveMethod: SolveMethodMaximize,
 		},
 		"cakes_inline.fzn": {
-			ParamDeclarations: 3,
-			VarDeclarations:   3,
-			Constraints:       4,
-			SolveGoals:        1,
-			SolveMethod:       SolveMethodMaximize,
+			ParamArrays: 3,
+			Vars:        3,
+			Constraints: 4,
+			SolveGoals:  1,
+			SolveMethod: SolveMethodMaximize,
 		},
 		"knapsack_float.fzn": {
-			Predicates:        1,
-			ParamDeclarations: 5,
-			VarDeclarations:   9,
-			Constraints:       2,
-			SolveGoals:        1,
-			SolveMethod:       SolveMethodMinimize,
+			Predicates:  1,
+			Params:      3,
+			ParamArrays: 2,
+			Vars:        8,
+			VarArrays:   1,
+			Constraints: 2,
+			SolveGoals:  1,
+			SolveMethod: SolveMethodMinimize,
 		},
 		"nqueens.fzn": {
-			Predicates:        1,
-			ParamDeclarations: 3,
-			VarDeclarations:   13,
-			Constraints:       11,
-			SolveGoals:        1,
-			SolveMethod:       SolveMethodSatisfy,
+			Predicates:  1,
+			Params:      1,
+			ParamArrays: 2,
+			Vars:        12,
+			VarArrays:   1,
+			Constraints: 11,
+			SolveGoals:  1,
+			SolveMethod: SolveMethodSatisfy,
 		},
 		"set_cover.fzn": {
-			Predicates:        2,
-			ParamDeclarations: 4,
-			VarDeclarations:   7,
-			Constraints:       3,
-			SolveGoals:        1,
-			SolveMethod:       SolveMethodMaximize,
+			Predicates:  2,
+			Params:      3,
+			ParamArrays: 1,
+			Vars:        6,
+			VarArrays:   1,
+			Constraints: 3,
+			SolveGoals:  1,
+			SolveMethod: SolveMethodMaximize,
 		},
 	}
 
@@ -126,11 +146,13 @@ func TestCorpus_allFiles(t *testing.T) {
 			}
 
 			gotSummary := modelSummary{
-				Predicates:        len(gotModel.Predicates),
-				ParamDeclarations: len(gotModel.ParamDeclarations),
-				VarDeclarations:   len(gotModel.VarDeclarations),
-				Constraints:       len(gotModel.Constraints),
-				SolveGoals:        len(gotModel.SolveGoals),
+				Predicates:  len(gotModel.Predicates),
+				Params:      len(gotModel.Params),
+				ParamArrays: len(gotModel.ParamArrays),
+				Vars:        len(gotModel.Vars),
+				VarArrays:   len(gotModel.VarArrays),
+				Constraints: len(gotModel.Constraints),
+				SolveGoals:  len(gotModel.SolveGoals),
 			}
 			if len(gotModel.SolveGoals) > 0 {
 				gotSummary.SolveMethod = gotModel.SolveGoals[len(gotModel.SolveGoals)-1].SolveMethod
@@ -178,12 +200,13 @@ func TestCorpus_allConstructs(t *testing.T) {
 				Parameters: []PredParam{
 					{
 						Identifier: "fixed_par",
-						Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
+						IsArray:    true,
+						IndexSet:   &IndexSet{Start: 1, End: 2},
 						ParType:    ParTypeInt,
 					},
 					{
 						Identifier: "open_var",
-						Array:      &Array{},
+						IsArray:    true,
 						VarType:    VarTypeInt,
 					},
 					{Identifier: "vs", VarType: VarTypeSetOfInt},
@@ -194,82 +217,84 @@ func TestCorpus_allConstructs(t *testing.T) {
 				},
 			},
 		},
-		ParamDeclarations: []ParamDeclaration{
+		Params: []Param{
 			{
 				Identifier: "p_bool",
 				Type:       ParTypeBool,
-				Literals:   []Literal{{Kind: LiteralBool, Bool: true}},
+				Value:      Literal{Kind: LiteralBool, Bool: true},
 			},
 			{
 				Identifier: "p_int",
 				Type:       ParTypeInt,
-				Literals:   []Literal{{Kind: LiteralInt, Int: 16}},
+				Value:      Literal{Kind: LiteralInt, Int: 16},
 			},
 			{
 				Identifier: "p_oct",
 				Type:       ParTypeInt,
-				Literals:   []Literal{{Kind: LiteralInt, Int: -7}},
+				Value:      Literal{Kind: LiteralInt, Int: -7},
 			},
 			{
 				Identifier: "p_float_sci",
 				Type:       ParTypeFloat,
-				Literals:   []Literal{{Kind: LiteralFloat, Float: 1e5}},
+				Value:      Literal{Kind: LiteralFloat, Float: 1e5},
 			},
 			{
 				Identifier: "p_float_exp",
 				Type:       ParTypeFloat,
-				Literals:   []Literal{{Kind: LiteralFloat, Float: 42.0}},
+				Value:      Literal{Kind: LiteralFloat, Float: 42.0},
 			},
 			{
 				Identifier: "p_set_empty",
 				Type:       ParTypeSetOfInt,
-				Literals:   []Literal{{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{}}}},
+				Value:      Literal{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{}}},
 			},
 			{
 				Identifier: "p_set_range",
 				Type:       ParTypeSetOfInt,
-				Literals:   []Literal{{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 5}}}}},
+				Value:      Literal{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 5}}}},
 			},
 			{
 				Identifier: "p_set_discrete",
 				Type:       ParTypeSetOfInt,
-				Literals:   []Literal{{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 1}, {Min: 3, Max: 3}, {Min: 5, Max: 5}}}}},
+				Value:      Literal{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 1}, {Min: 3, Max: 3}, {Min: 5, Max: 5}}}},
 			},
+		},
+		ParamArrays: []ParamArray{
 			{
 				Identifier: "pa_bool",
 				Type:       ParTypeBool,
-				Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
-				Literals:   []Literal{{Kind: LiteralBool, Bool: true}, {Kind: LiteralBool, Bool: false}},
+				IndexSet:   IndexSet{Start: 1, End: 2},
+				Values:     []Literal{{Kind: LiteralBool, Bool: true}, {Kind: LiteralBool, Bool: false}},
 			},
 			{
 				Identifier: "pa_int",
 				Type:       ParTypeInt,
-				Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
-				Literals:   []Literal{{Kind: LiteralInt, Int: -1}, {Kind: LiteralInt, Int: 42}},
+				IndexSet:   IndexSet{Start: 1, End: 2},
+				Values:     []Literal{{Kind: LiteralInt, Int: -1}, {Kind: LiteralInt, Int: 42}},
 			},
 			{
 				Identifier: "pa_float",
 				Type:       ParTypeFloat,
-				Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
-				Literals:   []Literal{{Kind: LiteralFloat, Float: 0.25}, {Kind: LiteralFloat, Float: 0.01}},
+				IndexSet:   IndexSet{Start: 1, End: 2},
+				Values:     []Literal{{Kind: LiteralFloat, Float: 0.25}, {Kind: LiteralFloat, Float: 0.01}},
 			},
 			{
 				Identifier: "pa_set",
 				Type:       ParTypeSetOfInt,
-				Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 3}},
-				Literals: []Literal{
+				IndexSet:   IndexSet{Start: 1, End: 3},
+				Values: []Literal{
 					{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{}}},
 					{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 2}}}},
 					{Kind: LiteralSetInt, SetInt: &SetIntLit{Ranges: []IntRange{{Min: 2, Max: 2}, {Min: 4, Max: 4}}}},
 				},
 			},
 		},
-		VarDeclarations: []VarDeclaration{
+		Vars: []Var{
 			{
 				Identifier:  "vb",
 				Variable:    Variable{Type: VarTypeBool},
 				Annotations: []Annotation{{Identifier: "output_var"}},
-				Exprs:       []BasicExpr{{Literal: Literal{Kind: LiteralBool, Bool: false}}},
+				Value:       &BasicExpr{Literal: Literal{Kind: LiteralBool, Bool: false}},
 			},
 			{
 				Identifier: "vi",
@@ -278,7 +303,7 @@ func TestCorpus_allConstructs(t *testing.T) {
 			{
 				Identifier: "vi_alias",
 				Variable:   Variable{Type: VarTypeInt},
-				Exprs:      []BasicExpr{{Identifier: "vi"}},
+				Value:      &BasicExpr{Identifier: "vi"},
 			},
 			{
 				Identifier: "vr",
@@ -339,10 +364,12 @@ func TestCorpus_allConstructs(t *testing.T) {
 				},
 				Annotations: []Annotation{{Identifier: "is_defined_var"}},
 			},
+		},
+		VarArrays: []VarArray{
 			{
 				Identifier: "vx",
 				Variable:   Variable{Type: VarTypeInt},
-				Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 2}},
+				IndexSet:   IndexSet{Start: 1, End: 2},
 				Annotations: []Annotation{
 					{
 						Identifier: "output_array",
@@ -354,7 +381,7 @@ func TestCorpus_allConstructs(t *testing.T) {
 						},
 					},
 				},
-				Exprs: []BasicExpr{{Identifier: "vi"}, {Identifier: "vr"}},
+				Elements: []BasicExpr{{Identifier: "vi"}, {Identifier: "vr"}},
 			},
 		},
 		Constraints: []Constraint{
@@ -463,21 +490,21 @@ func TestCorpus_largeSingleLineModel(t *testing.T) {
 			{
 				Identifier: "big_sum",
 				Parameters: []PredParam{
-					{Identifier: "cs", Array: &Array{}, ParType: ParTypeInt},
-					{Identifier: "xs", Array: &Array{}, VarType: VarTypeInt},
+					{Identifier: "cs", IsArray: true, ParType: ParTypeInt},
+					{Identifier: "xs", IsArray: true, VarType: VarTypeInt},
 					{Identifier: "s", VarType: VarTypeInt},
 				},
 			},
 		},
-		ParamDeclarations: []ParamDeclaration{
+		ParamArrays: []ParamArray{
 			{
 				Identifier: "coeffs",
 				Type:       ParTypeInt,
-				Array:      &Array{IndexSet: &IndexSet{Start: 1, End: numTerms}},
-				Literals:   wantCoeffs,
+				IndexSet:   IndexSet{Start: 1, End: numTerms},
+				Values:     wantCoeffs,
 			},
 		},
-		VarDeclarations: []VarDeclaration{
+		Vars: []Var{
 			{
 				Identifier: "total",
 				Variable: Variable{

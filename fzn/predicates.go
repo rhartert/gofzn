@@ -6,10 +6,6 @@ import (
 	"github.com/rhartert/gofzn/fzn/tok"
 )
 
-func isPredicate(p *parser) bool {
-	return p.lookAhead(0).Type == tok.Predicate
-}
-
 // parsePredicate parses a FlatZinc predicate declaration.
 func parsePredicate(p *parser) (Predicate, error) {
 	if p.next().Type != tok.Predicate {
@@ -49,11 +45,12 @@ func parsePredicateParam(p *parser) (PredParam, error) {
 	pp := PredParam{}
 
 	if p.lookAhead(0).Type == tok.Array {
-		a, err := parseArrayOf(p, false)
+		idx, err := parsePredArrayOf(p)
 		if err != nil {
 			return PredParam{}, err
 		}
-		pp.Array = a
+		pp.IsArray = true
+		pp.IndexSet = idx
 	}
 
 	switch p.lookAhead(0).Type {

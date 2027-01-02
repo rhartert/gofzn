@@ -89,9 +89,11 @@ func (p *parser) lookAhead(n int) tok.Token {
 // appropriate Handler method. It returns an error if parsing fails or if the
 // Handler reports an error.
 func (p *parser) parse() error {
-	for p.lookAhead(0).Type != tok.EOF {
-		switch {
-		case isPredicate(p):
+	for {
+		switch p.lookAhead(0).Type {
+		case tok.EOF:
+			return nil
+		case tok.Predicate:
 			pred, err := parsePredicate(p)
 			if err != nil {
 				return err
@@ -99,23 +101,41 @@ func (p *parser) parse() error {
 			if err := p.handler.HandlePredicate(pred); err != nil {
 				return &handlerError{err: err}
 			}
-		case isParamDeclaration(p):
-			param, err := parseParamDeclaration(p)
+		case tok.IntType, tok.BoolType, tok.FloatType, tok.Set:
+			param, err := parseParam(p)
 			if err != nil {
 				return err
 			}
-			if err := p.handler.HandleParamDeclaration(param); err != nil {
+			if err := p.handler.HandleParam(param); err != nil {
 				return &handlerError{err: err}
 			}
-		case isVarDeclaration(p):
-			v, err := parseVarDeclaration(p)
+		case tok.Var:
+			v, err := parseVar(p)
 			if err != nil {
 				return err
 			}
-			if err := p.handler.HandleVarDeclaration(v); err != nil {
+			if err := p.handler.HandleVar(v); err != nil {
 				return &handlerError{err: err}
 			}
-		case isConstraint(p):
+		case tok.Array:
+			if isArrayOfVar(p) {
+				va, err := parseVarArray(p)
+				if err != nil {
+					return err
+				}
+				if err := p.handler.HandleVarArray(va); err != nil {
+					return &handlerError{err: err}
+				}
+			} else {
+				pa, err := parseParamArray(p)
+				if err != nil {
+					return err
+				}
+				if err := p.handler.HandleParamArray(pa); err != nil {
+					return &handlerError{err: err}
+				}
+			}
+		case tok.Constraint:
 			c, err := parseConstraint(p)
 			if err != nil {
 				return err
@@ -123,7 +143,7 @@ func (p *parser) parse() error {
 			if err := p.handler.HandleConstraint(c); err != nil {
 				return &handlerError{err: err}
 			}
-		case isSolveGoal(p):
+		case tok.Solve:
 			s, err := parseSolveGoal(p)
 			if err != nil {
 				return err
@@ -135,6 +155,4 @@ func (p *parser) parse() error {
 			return fmt.Errorf("unrecognized instruction")
 		}
 	}
-
-	return nil
 }

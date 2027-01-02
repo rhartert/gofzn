@@ -72,14 +72,16 @@ func FuzzParse(f *testing.F) {
 			t.Fatalf("ParseModel(%q): nil error with nil model", input)
 		}
 		if h.summary.Predicates != len(model.Predicates) ||
-			h.summary.ParamDeclarations != len(model.ParamDeclarations) ||
-			h.summary.VarDeclarations != len(model.VarDeclarations) ||
+			h.summary.Params != len(model.Params) ||
+			h.summary.ParamArrays != len(model.ParamArrays) ||
+			h.summary.Vars != len(model.Vars) ||
+			h.summary.VarArrays != len(model.VarArrays) ||
 			h.summary.Constraints != len(model.Constraints) ||
 			h.summary.SolveGoals != len(model.SolveGoals) {
-			t.Fatalf("count mismatch for %q: Parse=%+v, ParseModel=(preds=%d params=%d vars=%d constrs=%d solves=%d)",
+			t.Fatalf("count mismatch for %q: Parse=%+v, ParseModel=(preds=%d params=%d paramArrays=%d vars=%d varArrays=%d constrs=%d solves=%d)",
 				input, h.summary,
-				len(model.Predicates), len(model.ParamDeclarations),
-				len(model.VarDeclarations), len(model.Constraints), len(model.SolveGoals))
+				len(model.Predicates), len(model.Params), len(model.ParamArrays),
+				len(model.Vars), len(model.VarArrays), len(model.Constraints), len(model.SolveGoals))
 		}
 	})
 }

@@ -11,10 +11,12 @@ import (
 func ExampleParseModel() {
 	input := `
 % Simple optimization model
+int: flour_limit = 4000;
 array [1..2] of int: weights = [400, 450];
 var 0..3: b :: output_var;
 var 0..6: c :: output_var;
 var 0..5000: profit :: is_defined_var;
+array [1..2] of var int: cakes = [b, c];
 constraint int_lin_eq([400, 450, -1], [b, c, profit], 0) :: defines_var(profit);
 solve maximize profit;
 `
@@ -23,15 +25,17 @@ solve maximize profit;
 		log.Fatal(err)
 	}
 
-	fmt.Printf("params=%d vars=%d constraints=%d solve=%s %s\n",
-		len(model.ParamDeclarations),
-		len(model.VarDeclarations),
+	fmt.Printf("params=%d paramArrays=%d vars=%d varArrays=%d constraints=%d solve=%s %s\n",
+		len(model.Params),
+		len(model.ParamArrays),
+		len(model.Vars),
+		len(model.VarArrays),
 		len(model.Constraints),
 		model.SolveGoals[0].SolveMethod,
 		model.SolveGoals[0].Objective.Identifier,
 	)
 	// Output:
-	// params=1 vars=3 constraints=1 solve=SolveMethodMaximize profit
+	// params=1 paramArrays=1 vars=3 varArrays=1 constraints=1 solve=SolveMethodMaximize profit
 }
 
 type summaryHandler struct {
@@ -40,7 +44,7 @@ type summaryHandler struct {
 	constraints int
 }
 
-func (h *summaryHandler) HandleVarDeclaration(fzn.VarDeclaration) error {
+func (h *summaryHandler) HandleVar(fzn.Var) error {
 	h.vars++
 	return nil
 }
