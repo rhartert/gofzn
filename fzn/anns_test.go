@@ -475,3 +475,68 @@ func TestParse_annotations(t *testing.T) {
 		},
 	})
 }
+
+func TestFindAndHasAnnotation(t *testing.T) {
+	first := Annotation{
+		Identifier: "defines_var",
+		Parameters: [][]AnnParam{{{VarID: new("x")}}},
+	}
+	second := Annotation{
+		Identifier: "defines_var",
+		Parameters: [][]AnnParam{{{VarID: new("y")}}},
+	}
+	outputVar := Annotation{Identifier: "output_var"}
+
+	testCases := []struct {
+		desc   string
+		anns   []Annotation
+		id     string
+		want   Annotation
+		wantOK bool
+	}{
+		{
+			desc: "nil slice",
+			anns: nil,
+			id:   "output_var",
+		},
+		{
+			desc: "empty slice",
+			anns: []Annotation{},
+			id:   "output_var",
+		},
+		{
+			desc: "not found",
+			anns: []Annotation{outputVar},
+			id:   "defines_var",
+		},
+		{
+			desc:   "single match",
+			anns:   []Annotation{outputVar},
+			id:     "output_var",
+			want:   outputVar,
+			wantOK: true,
+		},
+		{
+			desc:   "returns first match with parameters",
+			anns:   []Annotation{outputVar, first, second},
+			id:     "defines_var",
+			want:   first,
+			wantOK: true,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.desc, func(t *testing.T) {
+			got, gotOK := FindAnnotation(tc.anns, tc.id)
+			if gotOK != tc.wantOK {
+				t.Errorf("FindAnnotation(): ok = %v, want %v", gotOK, tc.wantOK)
+			}
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("FindAnnotation(): mismatch (-want +got):\n%s", diff)
+			}
+			if has := HasAnnotation(tc.anns, tc.id); has != tc.wantOK {
+				t.Errorf("HasAnnotation(): got %v, want %v", has, tc.wantOK)
+			}
+		})
+	}
+}

@@ -155,3 +155,12 @@ type Array struct {
 type IndexSet struct {
 	Start, End int
 }
+
+// Len returns the number of elements in the inclusive range [Start, End],
+// or 0 if s is nil or empty (End < Start).
+func (s *IndexSet) Len() int {
+	if s == nil || s.End < s.Start {
+		return 0
+	}
+	return s.End - s.Start + 1
+}
