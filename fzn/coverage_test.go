@@ -39,10 +39,9 @@ func TestEnumStringers(t *testing.T) {
 			want string
 		}{
 			{VarTypeUnknown, "VarTypeUnknown"},
-			{VarTypeIntRange, "VarTypeIntRange"},
-			{VarTypeIntSet, "VarTypeIntSet"},
-			{VarTypeFloatRange, "VarTypeFloatRange"},
+			{VarTypeInt, "VarTypeInt"},
 			{VarTypeBool, "VarTypeBool"},
+			{VarTypeFloat, "VarTypeFloat"},
 			{VarTypeSetOfInt, "VarTypeSetOfInt"},
 			{VarType(-1), "VarType(-1)"},
 			{VarType(99), "VarType(99)"},

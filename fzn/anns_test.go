@@ -402,7 +402,7 @@ func TestParse_annotations(t *testing.T) {
 			want: instruction{
 				VarDeclaration: &VarDeclaration{
 					Identifier: "x",
-					Variable:   Variable{Type: VarTypeIntRange},
+					Variable:   Variable{Type: VarTypeInt},
 					Annotations: []Annotation{
 						{
 							Identifier: "mzn_path",
@@ -419,7 +419,7 @@ func TestParse_annotations(t *testing.T) {
 			want: instruction{
 				VarDeclaration: &VarDeclaration{
 					Identifier: "x",
-					Variable:   Variable{Type: VarTypeIntRange},
+					Variable:   Variable{Type: VarTypeInt},
 					Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 12}},
 					Annotations: []Annotation{
 						{
@@ -463,7 +463,7 @@ func TestParse_annotations(t *testing.T) {
 			want: instruction{
 				VarDeclaration: &VarDeclaration{
 					Identifier: "x",
-					Variable:   Variable{Type: VarTypeIntRange},
+					Variable:   Variable{Type: VarTypeInt},
 					Annotations: []Annotation{
 						{
 							Identifier: "foo",

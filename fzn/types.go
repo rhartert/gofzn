@@ -45,22 +45,26 @@ type VarDeclaration struct {
 	Exprs       []BasicExpr  // List of basic expressions associated with the variable.
 }
 
-// Variable represents a variable in FlatZinc.
+// Variable represents the type and optional domain of a FlatZinc variable.
 type Variable struct {
 	Type VarType // Type of the variable.
 
-	// IntDomain holds the integer domain as inclusive ranges, if bounded.
-	// It is nil when the variable is unbounded (e.g. "var int" or "var set of int")
-	// and non-nil empty for an explicit empty domain ("{}").
+	// IntDomain holds the integer domain as inclusive ranges, if bounded,
+	// uniformly for both range ("lo..hi") and discrete set ("{...}")
+	// declarations (VarTypeInt and VarTypeSetOfInt). It is nil when
+	// unbounded (e.g. "var int" or "var set of int") and non-nil empty for
+	// an explicit empty domain ("{}").
 	IntDomain []IntRange
 
-	// FloatDomain holds the float domain as inclusive ranges, if bounded.
-	// It is nil when the variable is unbounded (e.g. "var float") and
-	// non-nil empty for an explicit empty domain ("{}").
+	// FloatDomain holds the float domain as inclusive ranges, if bounded
+	// (e.g. "var 0.0..1.0"). It is nil when unbounded (e.g. "var float")
+	// and non-nil empty for an explicit empty domain ("{}").
 	FloatDomain []FloatRange
 }
 
-// VarType represents the type of a variable in FlatZinc.
+// VarType represents the type of a variable in FlatZinc, mirroring ParType.
+// Boundedness and domain values are stored on Variable.IntDomain and
+// Variable.FloatDomain rather than in the type tag.
 //
 //go:generate stringer -type=VarType
 type VarType int
@@ -68,10 +72,9 @@ type VarType int
 // Supported FlatZinc variable types.
 const (
 	VarTypeUnknown VarType = iota
-	VarTypeIntRange
-	VarTypeIntSet
-	VarTypeFloatRange
+	VarTypeInt
 	VarTypeBool
+	VarTypeFloat
 	VarTypeSetOfInt
 )
 
