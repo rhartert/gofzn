@@ -164,7 +164,7 @@ func TestParserInstruction_parseSetIntLit(t *testing.T) {
 				{Type: tok.Range, Value: ".."},
 				{Type: tok.IntLit, Value: "5"},
 			},
-			want: SetIntLit{Values: [][]int{{-2, 5}}},
+			want: SetIntLit{Ranges: []IntRange{{Min: -2, Max: 5}}},
 		},
 		{
 			desc: "invalid int range missing upper bound",
@@ -180,7 +180,7 @@ func TestParserInstruction_parseSetIntLit(t *testing.T) {
 				{Type: tok.SetStart, Value: "{"},
 				{Type: tok.SetEnd, Value: "}"},
 			},
-			want: SetIntLit{Values: [][]int{}},
+			want: SetIntLit{Ranges: []IntRange{}},
 		},
 		{
 			desc: "single element",
@@ -189,7 +189,7 @@ func TestParserInstruction_parseSetIntLit(t *testing.T) {
 				{Type: tok.IntLit, Value: "42"},
 				{Type: tok.SetEnd, Value: "}"},
 			},
-			want: SetIntLit{Values: [][]int{{42, 42}}},
+			want: SetIntLit{Ranges: []IntRange{{Min: 42, Max: 42}}},
 		},
 		{
 			desc: "unsorted with duplicates collapsed into single range",
@@ -204,7 +204,7 @@ func TestParserInstruction_parseSetIntLit(t *testing.T) {
 				{Type: tok.IntLit, Value: "2"},
 				{Type: tok.SetEnd, Value: "}"},
 			},
-			want: SetIntLit{Values: [][]int{{1, 3}}},
+			want: SetIntLit{Ranges: []IntRange{{Min: 1, Max: 3}}},
 		},
 		{
 			desc: "unsorted with duplicates and disjoint ranges",
@@ -221,7 +221,7 @@ func TestParserInstruction_parseSetIntLit(t *testing.T) {
 				{Type: tok.IntLit, Value: "-1"},
 				{Type: tok.SetEnd, Value: "}"},
 			},
-			want: SetIntLit{Values: [][]int{{-1, -1}, {1, 2}, {10, 10}}},
+			want: SetIntLit{Ranges: []IntRange{{Min: -1, Max: -1}, {Min: 1, Max: 2}, {Min: 10, Max: 10}}},
 		},
 		{
 			desc: "missing comma",
@@ -296,7 +296,7 @@ func TestParserInstruction_parseSetFloatLit(t *testing.T) {
 				{Type: tok.Range, Value: ".."},
 				{Type: tok.FloatLit, Value: "2.5"},
 			},
-			want: SetFloatLit{Values: [][]float64{{1.0, 2.5}}},
+			want: SetFloatLit{Ranges: []FloatRange{{Min: 1.0, Max: 2.5}}},
 		},
 		{
 			desc: "invalid float range missing upper bound",
@@ -312,7 +312,7 @@ func TestParserInstruction_parseSetFloatLit(t *testing.T) {
 				{Type: tok.SetStart, Value: "{"},
 				{Type: tok.SetEnd, Value: "}"},
 			},
-			want: SetFloatLit{Values: [][]float64{}},
+			want: SetFloatLit{Ranges: []FloatRange{}},
 		},
 		{
 			desc: "discrete float set does not collapse consecutive integers",
@@ -323,7 +323,7 @@ func TestParserInstruction_parseSetFloatLit(t *testing.T) {
 				{Type: tok.FloatLit, Value: "2.0"},
 				{Type: tok.SetEnd, Value: "}"},
 			},
-			want: SetFloatLit{Values: [][]float64{{1.0, 1.0}, {2.0, 2.0}}},
+			want: SetFloatLit{Ranges: []FloatRange{{Min: 1.0, Max: 1.0}, {Min: 2.0, Max: 2.0}}},
 		},
 		{
 			desc: "unsorted discrete float set with duplicates",
@@ -338,7 +338,7 @@ func TestParserInstruction_parseSetFloatLit(t *testing.T) {
 				{Type: tok.FloatLit, Value: "1.0"},
 				{Type: tok.SetEnd, Value: "}"},
 			},
-			want: SetFloatLit{Values: [][]float64{{1.0, 1.0}, {2.0, 2.0}, {3.5, 3.5}}},
+			want: SetFloatLit{Ranges: []FloatRange{{Min: 1.0, Max: 1.0}, {Min: 2.0, Max: 2.0}, {Min: 3.5, Max: 3.5}}},
 		},
 		{
 			desc: "missing comma",
@@ -425,7 +425,7 @@ func TestParserInstruction_parseSetOfInt(t *testing.T) {
 				{Type: tok.Range, Value: ".."},
 				{Type: tok.IntLit, Value: "3"},
 			},
-			want: SetIntLit{Values: [][]int{{1, 3}}},
+			want: SetIntLit{Ranges: []IntRange{{Min: 1, Max: 3}}},
 		},
 		{
 			desc: "set of discrete ints",
@@ -438,7 +438,7 @@ func TestParserInstruction_parseSetOfInt(t *testing.T) {
 				{Type: tok.IntLit, Value: "1"},
 				{Type: tok.SetEnd, Value: "}"},
 			},
-			want: SetIntLit{Values: [][]int{{1, 1}, {3, 3}}},
+			want: SetIntLit{Ranges: []IntRange{{Min: 1, Max: 1}, {Min: 3, Max: 3}}},
 		},
 		{
 			desc: "set of empty set",
@@ -448,7 +448,7 @@ func TestParserInstruction_parseSetOfInt(t *testing.T) {
 				{Type: tok.SetStart, Value: "{"},
 				{Type: tok.SetEnd, Value: "}"},
 			},
-			want: SetIntLit{Values: [][]int{}},
+			want: SetIntLit{Ranges: []IntRange{}},
 		},
 	}
 
@@ -472,7 +472,7 @@ func TestParserInstruction_parseSetOfInt(t *testing.T) {
 
 func TestToIntSetRanges_maxIntDuplicate(t *testing.T) {
 	got := toIntSetRanges([]int{math.MaxInt, math.MaxInt, math.MaxInt - 1})
-	want := [][]int{{math.MaxInt - 1, math.MaxInt}}
+	want := []IntRange{{Min: math.MaxInt - 1, Max: math.MaxInt}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("toIntSetRanges(): mismatch (-want +got):\n%s", diff)
 	}
@@ -486,7 +486,7 @@ func TestParse_sets(t *testing.T) {
 				ParamDeclaration: &ParamDeclaration{
 					Identifier: "s",
 					Type:       ParTypeSetOfInt,
-					Literals:   []Literal{{SetInt: &SetIntLit{Values: [][]int{}}}},
+					Literals:   []Literal{{SetInt: &SetIntLit{Ranges: []IntRange{}}}},
 				},
 			},
 		},
@@ -496,7 +496,7 @@ func TestParse_sets(t *testing.T) {
 				ParamDeclaration: &ParamDeclaration{
 					Identifier: "s",
 					Type:       ParTypeSetOfInt,
-					Literals:   []Literal{{SetInt: &SetIntLit{Values: [][]int{{1, 3}}}}},
+					Literals:   []Literal{{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 3}}}}},
 				},
 			},
 		},
@@ -506,7 +506,7 @@ func TestParse_sets(t *testing.T) {
 				Constraint: &Constraint{
 					Identifier: "p",
 					Expressions: []Expr{
-						{Expr: new(BasicExpr{Literal: Literal{SetInt: &SetIntLit{Values: [][]int{}}}})},
+						{Expr: new(BasicExpr{Literal: Literal{SetInt: &SetIntLit{Ranges: []IntRange{}}}})},
 					},
 				},
 			},
@@ -517,7 +517,7 @@ func TestParse_sets(t *testing.T) {
 				Constraint: &Constraint{
 					Identifier: "p",
 					Expressions: []Expr{
-						{Expr: new(BasicExpr{Literal: Literal{SetFloat: &SetFloatLit{Values: [][]float64{{1.0, 2.5}}}}})},
+						{Expr: new(BasicExpr{Literal: Literal{SetFloat: &SetFloatLit{Ranges: []FloatRange{{Min: 1.0, Max: 2.5}}}}})},
 					},
 				},
 			},
@@ -528,7 +528,7 @@ func TestParse_sets(t *testing.T) {
 				Constraint: &Constraint{
 					Identifier: "p",
 					Expressions: []Expr{
-						{Expr: new(BasicExpr{Literal: Literal{SetFloat: &SetFloatLit{Values: [][]float64{{1.0, 1.0}, {2.0, 2.0}}}}})},
+						{Expr: new(BasicExpr{Literal: Literal{SetFloat: &SetFloatLit{Ranges: []FloatRange{{Min: 1.0, Max: 1.0}, {Min: 2.0, Max: 2.0}}}}})},
 					},
 				},
 			},

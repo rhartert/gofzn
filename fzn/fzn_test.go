@@ -300,7 +300,7 @@ func TestParse_parameter(t *testing.T) {
 					Identifier: "foo",
 					Type:       ParTypeSetOfInt,
 					Literals: []Literal{{SetInt: &SetIntLit{
-						Values: [][]int{{42, 42}, {44, 45}},
+						Ranges: []IntRange{{Min: 42, Max: 42}, {Min: 44, Max: 45}},
 					}}},
 				},
 			},
@@ -437,7 +437,7 @@ func TestParse_variables(t *testing.T) {
 					Identifier: "X",
 					Variable: Variable{
 						Type:      VarTypeIntRange,
-						IntDomain: &SetIntLit{Values: [][]int{{1, 5}}},
+						IntDomain: []IntRange{{Min: 1, Max: 5}},
 					},
 				},
 			},
@@ -449,7 +449,7 @@ func TestParse_variables(t *testing.T) {
 					Identifier: "X",
 					Variable: Variable{
 						Type:        VarTypeFloatRange,
-						FloatDomain: &SetFloatLit{Values: [][]float64{{0.1, 0.5}}},
+						FloatDomain: []FloatRange{{Min: 0.1, Max: 0.5}},
 					},
 				},
 			},
@@ -483,7 +483,19 @@ func TestParse_variables(t *testing.T) {
 					Identifier: "X",
 					Variable: Variable{
 						Type:      VarTypeIntSet,
-						IntDomain: &SetIntLit{Values: [][]int{{1, 1}, {3, 3}}},
+						IntDomain: []IntRange{{Min: 1, Max: 1}, {Min: 3, Max: 3}},
+					},
+				},
+			},
+		},
+		{
+			input: "var {}: X;",
+			want: instruction{
+				VarDeclaration: &VarDeclaration{
+					Identifier: "X",
+					Variable: Variable{
+						Type:      VarTypeIntSet,
+						IntDomain: []IntRange{},
 					},
 				},
 			},
@@ -506,7 +518,7 @@ func TestParse_variables(t *testing.T) {
 					Identifier: "X",
 					Variable: Variable{
 						Type:      VarTypeSetOfInt,
-						IntDomain: &SetIntLit{Values: [][]int{{1, 3}}},
+						IntDomain: []IntRange{{Min: 1, Max: 3}},
 					},
 				},
 			},
@@ -518,7 +530,7 @@ func TestParse_variables(t *testing.T) {
 					Identifier: "X",
 					Variable: Variable{
 						Type:      VarTypeSetOfInt,
-						IntDomain: &SetIntLit{Values: [][]int{{1, 1}, {3, 3}}},
+						IntDomain: []IntRange{{Min: 1, Max: 1}, {Min: 3, Max: 3}},
 					},
 				},
 			},
@@ -530,7 +542,7 @@ func TestParse_variables(t *testing.T) {
 					Identifier: "X",
 					Variable: Variable{
 						Type:      VarTypeSetOfInt,
-						IntDomain: &SetIntLit{Values: [][]int{}},
+						IntDomain: []IntRange{},
 					},
 				},
 			},
@@ -603,7 +615,7 @@ func TestParse_variables(t *testing.T) {
 					Identifier: "x",
 					Variable: Variable{
 						Type:      VarTypeIntRange,
-						IntDomain: &SetIntLit{Values: [][]int{{0, 5}}},
+						IntDomain: []IntRange{{Min: 0, Max: 5}},
 					},
 					Annotations: []Annotation{{Identifier: "output_var"}},
 					Exprs:       []BasicExpr{{Literal: Literal{Int: new(3)}}},

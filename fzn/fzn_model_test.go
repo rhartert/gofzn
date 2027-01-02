@@ -49,7 +49,7 @@ var testCakesModel = Model{
 			Identifier: "b",
 			Variable: Variable{
 				Type:      VarTypeIntRange,
-				IntDomain: &SetIntLit{Values: [][]int{{0, 3}}},
+				IntDomain: []IntRange{{Min: 0, Max: 3}},
 			},
 			Annotations: []Annotation{{Identifier: "output_var"}},
 		},
@@ -57,7 +57,7 @@ var testCakesModel = Model{
 			Identifier: "c",
 			Variable: Variable{
 				Type:      VarTypeIntRange,
-				IntDomain: &SetIntLit{Values: [][]int{{0, 6}}},
+				IntDomain: []IntRange{{Min: 0, Max: 6}},
 			},
 			Annotations: []Annotation{{Identifier: "output_var"}},
 		},
@@ -65,7 +65,7 @@ var testCakesModel = Model{
 			Identifier: "X_INTRODUCED_0_",
 			Variable: Variable{
 				Type:      VarTypeIntRange,
-				IntDomain: &SetIntLit{Values: [][]int{{0, 85000}}},
+				IntDomain: []IntRange{{Min: 0, Max: 85000}},
 			},
 			Annotations: []Annotation{{Identifier: "is_defined_var"}},
 		},

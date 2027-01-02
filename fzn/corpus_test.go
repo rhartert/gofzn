@@ -223,17 +223,17 @@ func TestCorpus_allConstructs(t *testing.T) {
 			{
 				Identifier: "p_set_empty",
 				Type:       ParTypeSetOfInt,
-				Literals:   []Literal{{SetInt: &SetIntLit{Values: [][]int{}}}},
+				Literals:   []Literal{{SetInt: &SetIntLit{Ranges: []IntRange{}}}},
 			},
 			{
 				Identifier: "p_set_range",
 				Type:       ParTypeSetOfInt,
-				Literals:   []Literal{{SetInt: &SetIntLit{Values: [][]int{{1, 5}}}}},
+				Literals:   []Literal{{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 5}}}}},
 			},
 			{
 				Identifier: "p_set_discrete",
 				Type:       ParTypeSetOfInt,
-				Literals:   []Literal{{SetInt: &SetIntLit{Values: [][]int{{1, 1}, {3, 3}, {5, 5}}}}},
+				Literals:   []Literal{{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 1}, {Min: 3, Max: 3}, {Min: 5, Max: 5}}}}},
 			},
 			{
 				Identifier: "pa_bool",
@@ -258,9 +258,9 @@ func TestCorpus_allConstructs(t *testing.T) {
 				Type:       ParTypeSetOfInt,
 				Array:      &Array{IndexSet: &IndexSet{Start: 1, End: 3}},
 				Literals: []Literal{
-					{SetInt: &SetIntLit{Values: [][]int{}}},
-					{SetInt: &SetIntLit{Values: [][]int{{1, 2}}}},
-					{SetInt: &SetIntLit{Values: [][]int{{2, 2}, {4, 4}}}},
+					{SetInt: &SetIntLit{Ranges: []IntRange{}}},
+					{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 2}}}},
+					{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 2, Max: 2}, {Min: 4, Max: 4}}}},
 				},
 			},
 		},
@@ -284,7 +284,7 @@ func TestCorpus_allConstructs(t *testing.T) {
 				Identifier: "vr",
 				Variable: Variable{
 					Type:      VarTypeIntRange,
-					IntDomain: &SetIntLit{Values: [][]int{{1, 5}}},
+					IntDomain: []IntRange{{Min: 1, Max: 5}},
 				},
 				Annotations: []Annotation{{Identifier: "output_var"}},
 			},
@@ -292,7 +292,7 @@ func TestCorpus_allConstructs(t *testing.T) {
 				Identifier: "vd",
 				Variable: Variable{
 					Type:      VarTypeIntSet,
-					IntDomain: &SetIntLit{Values: [][]int{{1, 1}, {3, 3}, {5, 5}}},
+					IntDomain: []IntRange{{Min: 1, Max: 1}, {Min: 3, Max: 3}, {Min: 5, Max: 5}},
 				},
 			},
 			{
@@ -303,7 +303,7 @@ func TestCorpus_allConstructs(t *testing.T) {
 				Identifier: "vfr",
 				Variable: Variable{
 					Type:        VarTypeFloatRange,
-					FloatDomain: &SetFloatLit{Values: [][]float64{{0.1, 0.5}}},
+					FloatDomain: []FloatRange{{Min: 0.1, Max: 0.5}},
 				},
 			},
 			{
@@ -314,28 +314,28 @@ func TestCorpus_allConstructs(t *testing.T) {
 				Identifier: "vsr",
 				Variable: Variable{
 					Type:      VarTypeSetOfInt,
-					IntDomain: &SetIntLit{Values: [][]int{{1, 5}}},
+					IntDomain: []IntRange{{Min: 1, Max: 5}},
 				},
 			},
 			{
 				Identifier: "vsd",
 				Variable: Variable{
 					Type:      VarTypeSetOfInt,
-					IntDomain: &SetIntLit{Values: [][]int{{1, 1}, {3, 3}}},
+					IntDomain: []IntRange{{Min: 1, Max: 1}, {Min: 3, Max: 3}},
 				},
 			},
 			{
 				Identifier: "vse",
 				Variable: Variable{
 					Type:      VarTypeSetOfInt,
-					IntDomain: &SetIntLit{Values: [][]int{}},
+					IntDomain: []IntRange{},
 				},
 			},
 			{
 				Identifier: "_objective",
 				Variable: Variable{
 					Type:      VarTypeIntRange,
-					IntDomain: &SetIntLit{Values: [][]int{{0, 100}}},
+					IntDomain: []IntRange{{Min: 0, Max: 100}},
 				},
 				Annotations: []Annotation{{Identifier: "is_defined_var"}},
 			},
@@ -348,8 +348,8 @@ func TestCorpus_allConstructs(t *testing.T) {
 						Identifier: "output_array",
 						Parameters: [][]AnnParam{
 							{
-								{Literal: &Literal{SetInt: &SetIntLit{Values: [][]int{{1, 3}}}}},
-								{Literal: &Literal{SetInt: &SetIntLit{Values: [][]int{{1, 4}}}}},
+								{Literal: &Literal{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 3}}}}},
+								{Literal: &Literal{SetInt: &SetIntLit{Ranges: []IntRange{{Min: 1, Max: 4}}}}},
 							},
 						},
 					},
@@ -478,7 +478,7 @@ func TestCorpus_largeSingleLineModel(t *testing.T) {
 				Identifier: "total",
 				Variable: Variable{
 					Type:      VarTypeIntRange,
-					IntDomain: &SetIntLit{Values: [][]int{{0, 1000000}}},
+					IntDomain: []IntRange{{Min: 0, Max: 1000000}},
 				},
 				Annotations: []Annotation{{Identifier: "output_var"}},
 			},
