@@ -48,6 +48,8 @@ type Handler interface {
 // Parse parses a FlatZinc model from the reader, actioning the given [Handler]
 // interface to handle the parsed model items. It stops and returns an error if
 // the model is syntactically incorrect or if the handler returns an error.
+// Tokenizer, parser, and handler failures are returned as [*ParseError] with
+// the 1-based line number of the failing statement and the underlying cause.
 //
 // This function only checks for syntactic correctness and does not verify
 // that the model is semantically correct. For instance, the following
@@ -81,13 +83,13 @@ func Parse(reader io.Reader, handler Handler) error {
 
 		tokens, err = tokenizer.AppendTokens(tokens[:0], stmt)
 		if err != nil {
-			return fmt.Errorf("tokenizer error at line %d: %w", line, err)
+			return &ParseError{Line: line, Err: err, kind: "tokenizer"}
 		}
 		if err := parseInstruction(tokens, handler); err != nil {
 			if hErr, ok := errors.AsType[*handlerError](err); ok {
-				return fmt.Errorf("handler error at line %d: %w", line, hErr.err)
+				return &ParseError{Line: line, Err: hErr.err, kind: "handler"}
 			}
-			return fmt.Errorf("parser error at line %d: %w", line, err)
+			return &ParseError{Line: line, Err: err, kind: "parser"}
 		}
 	}
 }
