@@ -35,21 +35,9 @@ solve maximize profit;
 }
 
 type summaryHandler struct {
-	predicates  int
-	params      int
+	fzn.BaseHandler
 	vars        int
 	constraints int
-	solveGoals  int
-}
-
-func (h *summaryHandler) HandlePredicate(fzn.Predicate) error {
-	h.predicates++
-	return nil
-}
-
-func (h *summaryHandler) HandleParamDeclaration(fzn.ParamDeclaration) error {
-	h.params++
-	return nil
 }
 
 func (h *summaryHandler) HandleVarDeclaration(fzn.VarDeclaration) error {
@@ -59,11 +47,6 @@ func (h *summaryHandler) HandleVarDeclaration(fzn.VarDeclaration) error {
 
 func (h *summaryHandler) HandleConstraint(fzn.Constraint) error {
 	h.constraints++
-	return nil
-}
-
-func (h *summaryHandler) HandleSolveGoal(fzn.SolveGoal) error {
-	h.solveGoals++
 	return nil
 }
 
@@ -80,8 +63,32 @@ solve satisfy;
 		log.Fatal(err)
 	}
 
-	fmt.Printf("predicates=%d params=%d vars=%d constraints=%d solves=%d\n",
-		h.predicates, h.params, h.vars, h.constraints, h.solveGoals)
+	fmt.Printf("vars=%d constraints=%d\n", h.vars, h.constraints)
 	// Output:
-	// predicates=1 params=0 vars=2 constraints=1 solves=1
+	// vars=2 constraints=1
+}
+
+type solveGoalHandler struct {
+	fzn.BaseHandler
+	goal fzn.SolveGoal
+}
+
+func (h *solveGoalHandler) HandleSolveGoal(s fzn.SolveGoal) error {
+	h.goal = s
+	return nil
+}
+
+func ExampleBaseHandler() {
+	input := `
+var 0..10: x;
+solve maximize x;
+`
+	var h solveGoalHandler
+	if err := fzn.Parse(strings.NewReader(input), &h); err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Printf("%s %s\n", h.goal.SolveMethod, h.goal.Objective.Identifier)
+	// Output:
+	// SolveMethodMaximize x
 }

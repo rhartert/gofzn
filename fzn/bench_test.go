@@ -9,14 +9,6 @@ import (
 	"testing"
 )
 
-type nopHandler struct{}
-
-func (nopHandler) HandlePredicate(Predicate) error               { return nil }
-func (nopHandler) HandleParamDeclaration(ParamDeclaration) error { return nil }
-func (nopHandler) HandleVarDeclaration(VarDeclaration) error     { return nil }
-func (nopHandler) HandleConstraint(Constraint) error             { return nil }
-func (nopHandler) HandleSolveGoal(SolveGoal) error               { return nil }
-
 func buildLargeBenchModel(numVars int) []byte {
 	var b strings.Builder
 	b.Grow(numVars * 96)
@@ -73,12 +65,11 @@ func BenchmarkParse(b *testing.B) {
 			b.SetBytes(int64(len(tc.data)))
 
 			var reader bytes.Reader
-			var handler nopHandler
 
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
 				reader.Reset(tc.data)
-				if err := Parse(&reader, handler); err != nil {
+				if err := Parse(&reader, BaseHandler{}); err != nil {
 					b.Fatalf("Parse() failed: %v", err)
 				}
 			}
