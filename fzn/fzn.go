@@ -33,9 +33,15 @@ func ParseModel(reader io.Reader) (*Model, error) {
 	return &mb.Model, nil
 }
 
+// ErrStop is a sentinel error that a [Handler] method may return (directly or
+// wrapped) to stop [Parse] cleanly without an error. When returned, [Parse]
+// stops reading further statements immediately and returns nil.
+var ErrStop = errors.New("stop parsing")
+
 // Handler receives parsed FlatZinc items from [Parse] as each statement is
-// decoded. Returning a non-nil error from any method stops parsing immediately
-// and propagates the error from [Parse].
+// decoded. Returning a non-nil error from any method stops parsing immediately;
+// returning [ErrStop] (directly or wrapped) causes [Parse] to return nil, while
+// any other error is propagated from [Parse].
 //
 // Ownership and lifetime: each item is passed by value, and the caller owns
 // all nested slices and pointers (such as Expressions, Annotations, Literals,
@@ -53,8 +59,10 @@ type Handler interface {
 
 // Parse parses a FlatZinc model from the reader, actioning the given [Handler]
 // interface to handle the parsed model items. It stops and returns an error if
-// the model is syntactically incorrect or if the handler returns an error.
-// Tokenizer, parser, and handler failures are returned as [*ParseError] with
+// the model is syntactically incorrect or if the handler returns a non-nil
+// error. If a handler method returns [ErrStop] (directly or wrapped), Parse
+// stops reading further statements immediately and returns nil. Other
+// tokenizer, parser, and handler failures are returned as [*ParseError] with
 // the 1-based line number of the failing statement and the underlying cause.
 //
 // This function only checks for syntactic correctness and does not verify
@@ -93,6 +101,9 @@ func Parse(reader io.Reader, handler Handler) error {
 		}
 		if err := parseInstruction(tokens, handler); err != nil {
 			if hErr, ok := errors.AsType[*handlerError](err); ok {
+				if errors.Is(hErr.err, ErrStop) {
+					return nil
+				}
 				return &ParseError{Line: line, Err: hErr.err, kind: "handler"}
 			}
 			return &ParseError{Line: line, Err: err, kind: "parser"}
