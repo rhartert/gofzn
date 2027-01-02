@@ -64,7 +64,8 @@ func (t Token) String() string {
 }
 
 // Tokenizer scans FlatZinc source text into a sequence of lexical tokens.
-// A Tokenizer instance can be reused across multiple calls to Tokenize.
+// A Tokenizer instance can be reused across multiple calls to Tokenize and
+// AppendTokens.
 type Tokenizer struct {
 	input  string  // the string being tokenized
 	start  int     // start position of the token being parsed
@@ -73,21 +74,53 @@ type Tokenizer struct {
 	tokens []Token // in order sequence of parsed tokens
 }
 
-// Tokenize returns the in-order sequence of tokens extracted from the input
-// string.
+// Tokenize returns the in-order sequence of tokens scanned from input,
+// terminated by an EOF token. The returned slice is independent of t and
+// remains valid across subsequent calls. On error, Tokenize returns nil and
+// the error.
 func (t *Tokenizer) Tokenize(input string) ([]Token, error) {
-	t.input = input                   // set the new input
-	t.start, t.pos, t.width = 0, 0, 0 // reset the tokenizer
-	t.tokens = t.tokens[:0]           // avoid reallocating a new slice
-
-	t.run() // start the state machine
-
-	// If a parsing error occurred, the last token will be an Error token with
-	// the error message as value.
-	if last := len(t.tokens) - 1; last >= 0 && t.tokens[last].Type == Error {
-		return nil, errors.New(t.tokens[last].Value)
+	tokens, err := t.scan(t.tokens[:0], input)
+	t.tokens = tokens[:0]
+	if err != nil {
+		return nil, err
 	}
-	return slices.Clone(t.tokens), nil
+	return slices.Clone(tokens), nil
+}
+
+// AppendTokens scans input and appends its in-order sequence of tokens,
+// terminated by an EOF token, to dst, returning the extended slice. The
+// Tokenizer retains no reference to dst after AppendTokens returns. On error,
+// AppendTokens returns nil and the error; elements written beyond len(dst)
+// within dst's spare capacity are unspecified.
+func (t *Tokenizer) AppendTokens(dst []Token, input string) ([]Token, error) {
+	saved := t.tokens
+	tokens, err := t.scan(dst, input)
+	t.tokens = saved
+	if err != nil {
+		return nil, err
+	}
+	return tokens, nil
+}
+
+// scan resets scanner state, appends tokens scanned from input onto dst, and
+// returns the resulting slice along with any lexical error encountered. It
+// clears t.input and t.tokens before returning so callers control buffer
+// retention.
+func (t *Tokenizer) scan(dst []Token, input string) ([]Token, error) {
+	t.input = input
+	t.start, t.pos, t.width = 0, 0, 0
+	t.tokens = dst
+
+	t.run()
+
+	out := t.tokens
+	t.input = ""
+	t.tokens = nil
+
+	if last := len(out) - 1; last >= 0 && out[last].Type == Error {
+		return out, errors.New(out[last].Value)
+	}
+	return out, nil
 }
 
 // errorf returns an error token and terminates the tokenization by passing

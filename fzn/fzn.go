@@ -68,6 +68,7 @@ func Parse(reader io.Reader, handler Handler) error {
 
 	tokenizer := tok.Tokenizer{}
 	sr := newStatementReader(reader)
+	var tokens []tok.Token
 
 	for {
 		stmt, line, err := sr.next()
@@ -78,7 +79,7 @@ func Parse(reader io.Reader, handler Handler) error {
 			return fmt.Errorf("error reading FlatZinc model: %w", err)
 		}
 
-		tokens, err := tokenizer.Tokenize(stmt)
+		tokens, err = tokenizer.AppendTokens(tokens[:0], stmt)
 		if err != nil {
 			return fmt.Errorf("tokenizer error at line %d: %w", line, err)
 		}

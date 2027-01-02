@@ -360,6 +360,215 @@ func TestTokenizer_TokenizeNoAliasing(t *testing.T) {
 	}
 }
 
+func TestTokenizer_AppendTokens(t *testing.T) {
+	tests := []struct {
+		name    string
+		dst     []Token
+		input   string
+		want    []Token
+		wantErr bool
+	}{
+		{
+			name:  "nil dst",
+			dst:   nil,
+			input: "var int: x = 1;",
+			want: []Token{
+				{Var, "var"},
+				{IntType, "int"},
+				{Colon, ":"},
+				{Identifier, "x"},
+				{Assign, "="},
+				{IntLit, "1"},
+				{EOI, ";"},
+				{EOF, ""},
+			},
+		},
+		{
+			name:  "non-empty prefix grows dst",
+			dst:   []Token{{Comment, "% prefix"}},
+			input: "solve satisfy;",
+			want: []Token{
+				{Comment, "% prefix"},
+				{Solve, "solve"},
+				{Satisfy, "satisfy"},
+				{EOI, ";"},
+				{EOF, ""},
+			},
+		},
+		{
+			name: "non-empty prefix with spare capacity",
+			dst: func() []Token {
+				buf := make([]Token, 1, 16)
+				buf[0] = Token{Identifier, "pre"}
+				return buf
+			}(),
+			input: "1 .. 5",
+			want: []Token{
+				{Identifier, "pre"},
+				{IntLit, "1"},
+				{Range, ".."},
+				{IntLit, "5"},
+				{EOF, ""},
+			},
+		},
+		{
+			name:  "empty input with nil dst",
+			dst:   nil,
+			input: "",
+			want:  []Token{{EOF, ""}},
+		},
+		{
+			name:  "whitespace input with nil dst",
+			dst:   nil,
+			input: "  \t\r\n\v\f  ",
+			want:  []Token{{EOF, ""}},
+		},
+		{
+			name:  "empty input preserves prefix ending in Error token",
+			dst:   []Token{{Error, "prior"}},
+			input: "",
+			want:  []Token{{Error, "prior"}, {EOF, ""}},
+		},
+		{
+			name:    "invalid input with nil dst",
+			dst:     nil,
+			input:   "if",
+			want:    nil,
+			wantErr: true,
+		},
+		{
+			name:    "invalid input with non-empty prefix",
+			dst:     []Token{{IntLit, "1"}},
+			input:   `"unterminated`,
+			want:    nil,
+			wantErr: true,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var tz Tokenizer
+			got, err := tz.AppendTokens(tc.dst, tc.input)
+			if tc.wantErr && err == nil {
+				t.Fatalf("AppendTokens(%q): want error, got nil", tc.input)
+			}
+			if !tc.wantErr && err != nil {
+				t.Fatalf("AppendTokens(%q): unexpected error: %v", tc.input, err)
+			}
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("AppendTokens(%q) mismatch (-want +got):\n%s", tc.input, diff)
+			}
+		})
+	}
+}
+
+func TestTokenizer_AppendTokensReuseAndIsolation(t *testing.T) {
+	var tz Tokenizer
+
+	// Reuse a single caller-owned buffer across valid calls, an error call,
+	// and a subsequent valid call.
+	buf := make([]Token, 0, 32)
+	basePtr := &buf[:1][0]
+
+	first, err := tz.AppendTokens(buf[:0], "var int: x = 1;")
+	if err != nil {
+		t.Fatalf("first AppendTokens unexpected error: %v", err)
+	}
+	if &first[0] != basePtr {
+		t.Fatalf("first AppendTokens did not reuse caller backing array")
+	}
+
+	if got, err := tz.AppendTokens(first[:0], "if"); err == nil || got != nil {
+		t.Fatalf("error AppendTokens: got (%v, %v), want (nil, non-nil error)", got, err)
+	}
+
+	// Tokenizer state must reset cleanly after an error.
+	second, err := tz.AppendTokens(buf[:0], "solve satisfy;")
+	if err != nil {
+		t.Fatalf("second AppendTokens unexpected error: %v", err)
+	}
+	if &second[0] != basePtr {
+		t.Fatalf("second AppendTokens did not reuse caller backing array")
+	}
+	wantSecond := []Token{
+		{Solve, "solve"},
+		{Satisfy, "satisfy"},
+		{EOI, ";"},
+		{EOF, ""},
+	}
+	if diff := cmp.Diff(wantSecond, second); diff != "" {
+		t.Fatalf("second AppendTokens mismatch (-want +got):\n%s", diff)
+	}
+
+	// Calling Tokenize on the same Tokenizer must not mutate the slice
+	// populated by AppendTokens.
+	tokOut, err := tz.Tokenize("1 .. 5")
+	if err != nil {
+		t.Fatalf("Tokenize after AppendTokens unexpected error: %v", err)
+	}
+	if diff := cmp.Diff(wantSecond, second); diff != "" {
+		t.Errorf("AppendTokens buffer mutated by subsequent Tokenize (-want +got):\n%s", diff)
+	}
+	wantTokOut := []Token{
+		{IntLit, "1"},
+		{Range, ".."},
+		{IntLit, "5"},
+		{EOF, ""},
+	}
+	if diff := cmp.Diff(wantTokOut, tokOut); diff != "" {
+		t.Errorf("Tokenize output mismatch (-want +got):\n%s", diff)
+	}
+
+	// Subsequent AppendTokens with a separate buffer must not mutate either
+	// previous result or retain a reference to the caller's slice.
+	third, err := tz.AppendTokens(nil, "true")
+	if err != nil {
+		t.Fatalf("third AppendTokens unexpected error: %v", err)
+	}
+	if diff := cmp.Diff(wantSecond, second); diff != "" {
+		t.Errorf("second slice mutated by separate AppendTokens (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(wantTokOut, tokOut); diff != "" {
+		t.Errorf("Tokenize slice mutated by subsequent AppendTokens (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff([]Token{{BoolLit, "true"}, {EOF, ""}}, third); diff != "" {
+		t.Errorf("third AppendTokens mismatch (-want +got):\n%s", diff)
+	}
+
+	// An error in AppendTokens must also not retain dst for subsequent Tokenize
+	// calls.
+	errPrefix := make([]Token, 1, 8)
+	errPrefix[0] = Token{Identifier, "sentinel"}
+	if got, err := tz.AppendTokens(errPrefix, "if"); err == nil || got != nil {
+		t.Fatalf("AppendTokens error with prefix: got (%v, %v), want (nil, non-nil error)", got, err)
+	}
+	if _, err := tz.Tokenize("1 .. 5"); err != nil {
+		t.Fatalf("Tokenize after AppendTokens error unexpected error: %v", err)
+	}
+	if want := (Token{Identifier, "sentinel"}); errPrefix[0] != want {
+		t.Errorf("errPrefix[0] mutated by subsequent Tokenize: got %v, want %v", errPrefix[0], want)
+	}
+}
+
+func TestTokenizer_AppendTokensZeroAllocs(t *testing.T) {
+	var tz Tokenizer
+	buf, err := tz.AppendTokens(nil, benchmarkInput)
+	if err != nil {
+		t.Fatalf("warmup AppendTokens failed: %v", err)
+	}
+
+	allocs := testing.AllocsPerRun(100, func() {
+		var err error
+		buf, err = tz.AppendTokens(buf[:0], benchmarkInput)
+		if err != nil {
+			t.Fatalf("AppendTokens failed: %v", err)
+		}
+	})
+	if allocs != 0 {
+		t.Errorf("AppendTokens allocated %.1f times per run, want 0", allocs)
+	}
+}
+
 func TestToken_String(t *testing.T) {
 	testCases := []struct {
 		token Token
@@ -401,11 +610,21 @@ func FuzzTokenize(f *testing.F) {
 	f.Fuzz(func(t *testing.T, input string) {
 		var tz Tokenizer
 		tokens, err := tz.Tokenize(input)
+		appended, appendErr := tz.AppendTokens(nil, input)
+		if (err == nil) != (appendErr == nil) {
+			t.Fatalf("Tokenize(%q) err=%v, AppendTokens err=%v", input, err, appendErr)
+		}
 		if err != nil {
 			if tokens != nil {
 				t.Fatalf("Tokenize(%q): err=%v, want nil tokens, got %v", input, err, tokens)
 			}
+			if appended != nil {
+				t.Fatalf("AppendTokens(%q): err=%v, want nil tokens, got %v", input, appendErr, appended)
+			}
 			return
+		}
+		if diff := cmp.Diff(tokens, appended); diff != "" {
+			t.Fatalf("AppendTokens(%q) mismatch vs Tokenize (-Tokenize +AppendTokens):\n%s", input, diff)
 		}
 		if len(tokens) == 0 {
 			t.Fatalf("Tokenize(%q): got empty token slice with nil error", input)
@@ -452,6 +671,30 @@ func BenchmarkTokenize(b *testing.B) {
 		tokens, err := tz.Tokenize(benchmarkInput)
 		if err != nil {
 			b.Fatalf("Tokenize failed: %v", err)
+		}
+		n += len(tokens)
+	}
+	if n == 0 {
+		b.Fatal("expected non-zero token count")
+	}
+}
+
+func BenchmarkAppendTokens(b *testing.B) {
+	b.ReportAllocs()
+	b.SetBytes(int64(len(benchmarkInput)))
+
+	var tz Tokenizer
+	tokens, err := tz.AppendTokens(nil, benchmarkInput)
+	if err != nil {
+		b.Fatalf("AppendTokens warmup failed: %v", err)
+	}
+
+	b.ResetTimer()
+	var n int
+	for i := 0; i < b.N; i++ {
+		tokens, err = tz.AppendTokens(tokens[:0], benchmarkInput)
+		if err != nil {
+			b.Fatalf("AppendTokens failed: %v", err)
 		}
 		n += len(tokens)
 	}
