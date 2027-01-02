@@ -27,25 +27,9 @@ func parseConstraint(p *parser) (*Constraint, error) {
 		return nil, fmt.Errorf("error parsing constraint identifier: %w", err)
 	}
 
-	if !p.nextIf(tok.TupleStart) {
-		return nil, fmt.Errorf("missing '('")
-	}
-	var exprs []Expr
-	if p.nextIf(tok.TupleEnd) {
-		exprs = []Expr{}
-	} else {
-		exprs = make([]Expr, 0, 4)
-		for !p.nextIf(tok.TupleEnd) {
-			expr, err := parseExpr(p)
-			if err != nil {
-				return nil, fmt.Errorf("error parsing constraint expression: %w", err)
-			}
-			exprs = append(exprs, expr)
-
-			if !p.nextIf(tok.Comma) && p.lookAhead(0).Type != tok.TupleEnd {
-				return nil, fmt.Errorf("missing comma")
-			}
-		}
+	exprs, err := parseConstraintExprs(p)
+	if err != nil {
+		return nil, err
 	}
 
 	anns, err := parseAnnotations(p)
@@ -62,6 +46,30 @@ func parseConstraint(p *parser) (*Constraint, error) {
 		Expressions: exprs,
 		Annotations: anns,
 	}, nil
+}
+
+func parseConstraintExprs(p *parser) ([]Expr, error) {
+	if !p.nextIf(tok.TupleStart) {
+		return nil, fmt.Errorf("missing '('")
+	}
+	if p.nextIf(tok.TupleEnd) {
+		return []Expr{}, nil
+	}
+
+	exprs := make([]Expr, 0, 4)
+	for !p.nextIf(tok.TupleEnd) {
+		expr, err := parseExpr(p)
+		if err != nil {
+			return nil, fmt.Errorf("error parsing constraint expression: %w", err)
+		}
+		exprs = append(exprs, expr)
+
+		if !p.nextIf(tok.Comma) && p.lookAhead(0).Type != tok.TupleEnd {
+			return nil, fmt.Errorf("missing comma")
+		}
+	}
+
+	return exprs, nil
 }
 
 func parseExpr(p *parser) (Expr, error) {
